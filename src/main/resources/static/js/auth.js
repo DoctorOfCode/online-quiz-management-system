@@ -29,7 +29,6 @@ const Auth = (() => {
                         role: res.role
                     });
 
-                    // Hide modal
                     const modalEl = document.getElementById('authModal');
                     const modal = bootstrap.Modal.getInstance(modalEl);
                     if (modal) modal.hide();
@@ -82,22 +81,21 @@ const Auth = (() => {
             });
         }
 
-        // Quick login buttons
-        const fillAdminBtn = document.getElementById('btnQuickAdmin');
-        if (fillAdminBtn) {
-            fillAdminBtn.addEventListener('click', () => {
-                document.getElementById('loginUsername').value = 'admin';
-                document.getElementById('loginPassword').value = 'admin123';
-            });
-        }
+        // Quick demo login buttons
+        document.getElementById('btnQuickAdmin')?.addEventListener('click', () => {
+            document.getElementById('loginUsername').value = 'admin';
+            document.getElementById('loginPassword').value = 'admin123';
+        });
 
-        const fillStudentBtn = document.getElementById('btnQuickStudent');
-        if (fillStudentBtn) {
-            fillStudentBtn.addEventListener('click', () => {
-                document.getElementById('loginUsername').value = 'student';
-                document.getElementById('loginPassword').value = 'student123';
-            });
-        }
+        document.getElementById('btnQuickTeacher')?.addEventListener('click', () => {
+            document.getElementById('loginUsername').value = 'teacher';
+            document.getElementById('loginPassword').value = 'teacher123';
+        });
+
+        document.getElementById('btnQuickStudent')?.addEventListener('click', () => {
+            document.getElementById('loginUsername').value = 'student';
+            document.getElementById('loginPassword').value = 'student123';
+        });
 
         // Logout
         const logoutBtn = document.getElementById('navLogout');
@@ -111,12 +109,24 @@ const Auth = (() => {
             });
         }
 
-        // Listen for session expiry
+        // Session expiry handler
         window.addEventListener('auth-expired', () => {
             updateUI();
             App.showToast('Session expired. Please log in again.', 'warning');
             App.openAuthModal();
         });
+    };
+
+    const setPublicSettings = (settings) => {
+        const regAlert = document.getElementById('regDisabledAlert');
+        const regSubmit = document.querySelector('#registerForm button[type="submit"]');
+        const allowReg = settings ? settings.allowRegistrations !== false : true;
+        if (regAlert) {
+            regAlert.classList.toggle('d-none', allowReg);
+        }
+        if (regSubmit) {
+            regSubmit.disabled = !allowReg;
+        }
     };
 
     const updateUI = () => {
@@ -142,7 +152,6 @@ const Auth = (() => {
 
             if (navAttemptsTab) navAttemptsTab.classList.remove('d-none');
 
-            // Show admin tab only if Admin or Teacher
             if (navAdminTab) {
                 if (user.role === 'ROLE_ADMIN' || user.role === 'ROLE_TEACHER') {
                     navAdminTab.classList.remove('d-none');
@@ -161,11 +170,16 @@ const Auth = (() => {
     return {
         init,
         updateUI,
+        setPublicSettings,
         getUser: API.getUser,
         isLoggedIn: () => !!API.getToken() && !!API.getUser(),
+        isAdmin: () => {
+            const u = API.getUser();
+            return !!u && u.role === 'ROLE_ADMIN';
+        },
         isAdminOrTeacher: () => {
             const u = API.getUser();
-            return u && (u.role === 'ROLE_ADMIN' || u.role === 'ROLE_TEACHER');
+            return !!u && (u.role === 'ROLE_ADMIN' || u.role === 'ROLE_TEACHER');
         }
     };
 })();

@@ -18,7 +18,7 @@
         <div class="container">
             <a class="navbar-brand d-flex align-items-center" href="#" onclick="App.loadView('quizzes'); return false;">
                 <i class="fas fa-graduation-cap text-warning me-2 fa-lg"></i>
-                <span class="fw-bold">Quiz<span class="text-warning">Master</span></span>
+                <span class="fw-bold" id="navBrandText">Quiz<span class="text-warning">Master</span></span>
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
                 <span class="navbar-toggler-icon"></span>
@@ -65,19 +65,48 @@
     <!-- Main Container -->
     <main class="container my-4 flex-grow-1">
 
+        <!-- Live Platform Announcement & Maintenance Banner -->
+        <div id="platformAnnouncementBanner" class="alert announcement-banner d-none align-items-center justify-content-between shadow-sm border-0 mb-4" role="alert">
+            <div class="d-flex align-items-center gap-2">
+                <span class="announcement-icon"><i class="fas fa-bullhorn"></i></span>
+                <span id="platformAnnouncementText" class="fw-semibold"></span>
+            </div>
+            <span class="badge bg-danger ms-2 d-none" id="maintenanceBadge">MAINTENANCE MODE</span>
+        </div>
+
         <!-- ========================================== -->
         <!-- VIEW 1: QUIZ CATALOG & PARTICIPANT VIEW   -->
         <!-- ========================================== -->
         <section id="view-quizzes">
-            <div class="hero-banner d-flex justify-content-between align-items-center flex-wrap">
-                <div>
-                    <h2 class="fw-bold mb-2">Galgotias Java Online Quiz Platform</h2>
-                    <p class="mb-0 opacity-90">Browse approved assessments, practice under strict time constraints, and receive instant score breakdowns.</p>
-                </div>
-                <div class="mt-3 mt-md-0">
-                    <span class="badge bg-white text-dark px-3 py-2 shadow-sm rounded-pill">
-                        <i class="fas fa-bolt text-warning me-1"></i> Live Timed Evaluation Engine
+            <div class="hero-banner d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div class="hero-content">
+                    <span class="hero-eyebrow badge rounded-pill mb-2">
+                        <i class="fas fa-bolt text-warning me-1"></i> Interactive Timed Assessments
                     </span>
+                    <h2 class="fw-bold mb-2" id="heroBrandHeading">QuizMaster Online Quiz Platform</h2>
+                    <p class="mb-3 opacity-90 hero-subtitle">Challenge your skills across curated technical &amp; aptitude quizzes with real-time timers, smart scoring, and instant performance insights.</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="#quizListContainer" class="btn btn-light btn-sm fw-semibold px-3 rounded-pill shadow-sm">
+                            <i class="fas fa-compass me-1 text-primary"></i> Explore Assessments
+                        </a>
+                        <button type="button" class="btn btn-outline-light btn-sm fw-semibold px-3 rounded-pill" onclick="App.loadView('leaderboard')">
+                            <i class="fas fa-trophy me-1 text-warning"></i> Top Performers
+                        </button>
+                    </div>
+                </div>
+                <div class="hero-highlights d-flex flex-column gap-2">
+                    <div class="hero-stat-pill">
+                        <i class="fas fa-stopwatch text-warning me-2"></i>
+                        <span>Auto-Timed Engine</span>
+                    </div>
+                    <div class="hero-stat-pill">
+                        <i class="fas fa-chart-line text-info me-2"></i>
+                        <span>Instant Analytics</span>
+                    </div>
+                    <div class="hero-stat-pill">
+                        <i class="fas fa-award text-success me-2"></i>
+                        <span>Digital Certificates</span>
+                    </div>
                 </div>
             </div>
 
@@ -114,6 +143,7 @@
                         <small class="text-muted">
                             <span id="activeQuizTotal">5 Questions</span> &bull; 
                             <span id="activeQuizPass">Pass: 60%</span>
+                            <span id="activeQuizScoringBadge" class="badge bg-light text-dark border ms-1">Standard Scoring</span>
                         </small>
                     </div>
 
@@ -278,8 +308,16 @@
 
                     <!-- Question Breakdown -->
                     <h5 class="fw-bold mb-3"><i class="fas fa-clipboard-check text-primary me-2"></i> Detailed Question Review</h5>
-                    <div id="resBreakdownContainer">
+                    <div id="resBreakdownContainer" class="mb-4">
                         <!-- Questions breakdown loaded dynamically -->
+                    </div>
+
+                    <!-- Recent Quiz Feedback -->
+                    <div class="card shadow-sm border-0 p-4" id="quizRecentReviewsCard">
+                        <h6 class="fw-bold mb-3"><i class="fas fa-comments text-primary me-2"></i> Recent Participant Reviews</h6>
+                        <div id="quizRecentReviewsList">
+                            <p class="text-muted small mb-0">No reviews yet.</p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -385,9 +423,9 @@
             </div>
 
             <!-- KPI Metric Cards -->
-            <div class="row g-3 mb-4">
-                <div class="col-sm-6 col-lg-3">
-                    <div class="card kpi-card bg-white p-3">
+            <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3 mb-4">
+                <div class="col">
+                    <div class="card kpi-card bg-white p-3 h-100">
                         <div class="d-flex align-items-center">
                             <div class="p-3 bg-primary-subtle text-primary rounded-circle me-3"><i class="fas fa-file-alt fa-lg"></i></div>
                             <div>
@@ -397,8 +435,8 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-sm-6 col-lg-3">
-                    <div class="card kpi-card bg-white p-3">
+                <div class="col">
+                    <div class="card kpi-card bg-white p-3 h-100">
                         <div class="d-flex align-items-center">
                             <div class="p-3 bg-info-subtle text-info rounded-circle me-3"><i class="fas fa-question-circle fa-lg"></i></div>
                             <div>
@@ -408,23 +446,34 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-sm-6 col-lg-3">
-                    <div class="card kpi-card bg-white p-3">
+                <div class="col">
+                    <div class="card kpi-card bg-white p-3 h-100">
                         <div class="d-flex align-items-center">
                             <div class="p-3 bg-success-subtle text-success rounded-circle me-3"><i class="fas fa-user-graduate fa-lg"></i></div>
                             <div>
-                                <small class="text-muted fw-semibold">Total Candidates</small>
+                                <small class="text-muted fw-semibold">Candidates</small>
                                 <h4 class="fw-bold mb-0" id="kpiTotalStudents">0</h4>
                             </div>
                         </div>
                     </div>
                 </div>
-                <div class="col-sm-6 col-lg-3">
-                    <div class="card kpi-card bg-white p-3">
+                <div class="col">
+                    <div class="card kpi-card bg-white p-3 h-100">
+                        <div class="d-flex align-items-center">
+                            <div class="p-3 bg-secondary-subtle text-secondary rounded-circle me-3"><i class="fas fa-clipboard-list fa-lg"></i></div>
+                            <div>
+                                <small class="text-muted fw-semibold">Total Attempts</small>
+                                <h4 class="fw-bold mb-0" id="kpiTotalAttempts">0</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="card kpi-card bg-white p-3 h-100">
                         <div class="d-flex align-items-center">
                             <div class="p-3 bg-warning-subtle text-warning rounded-circle me-3"><i class="fas fa-chart-line fa-lg"></i></div>
                             <div>
-                                <small class="text-muted fw-semibold">Global Pass Rate</small>
+                                <small class="text-muted fw-semibold">Pass Rate</small>
                                 <h4 class="fw-bold mb-0" id="kpiPassRate">0%</h4>
                             </div>
                         </div>
@@ -653,6 +702,27 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- Platform Reports & System Health Tools -->
+                    <div class="card shadow-sm border-0 mt-4">
+                        <div class="card-header bg-white py-3 border-bottom">
+                            <h6 class="fw-bold mb-0"><i class="fas fa-tools text-success me-2"></i> Platform Reports &amp; System Health</h6>
+                        </div>
+                        <div class="card-body d-flex flex-wrap gap-2">
+                            <a href="/servlets/db-health" target="_blank" class="btn btn-sm btn-outline-success">
+                                <i class="fas fa-heartbeat me-1"></i> System Health Status
+                            </a>
+                            <a href="/servlets/quiz-catalog" target="_blank" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-list me-1"></i> Printable Catalog
+                            </a>
+                            <a href="/servlets/report-export" target="_blank" class="btn btn-sm btn-outline-dark">
+                                <i class="fas fa-file-alt me-1"></i> Performance Report
+                            </a>
+                            <a href="/servlets/report-export?format=csv" class="btn btn-sm btn-success">
+                                <i class="fas fa-download me-1"></i> Export Report CSV
+                            </a>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -660,10 +730,15 @@
     </main>
 
     <!-- Footer -->
-    <footer>
+    <footer class="no-print">
         <div class="container text-center small">
-            <p class="mb-1">&copy; 2026 QuizMaster Online Quiz Platform &bull; Galgotias University Project Review 1</p>
-            <p class="mb-0 text-secondary">Modular Java Architecture &bull; Pure JDBC DAOs &bull; PreparedStatement Security &bull; Concurrency Workers</p>
+            <p class="mb-1 fw-semibold">&copy; 2026 QuizMaster &bull; Online Quiz Management System</p>
+            <p class="mb-2 text-secondary">Interactive Timed Assessments &bull; Role-Based Dashboards &bull; Instant Analytics &amp; Certificates</p>
+            <div class="d-flex justify-content-center flex-wrap gap-3">
+                <a href="#" onclick="App.loadView('quizzes'); return false;" class="text-light text-decoration-none"><i class="fas fa-book-open me-1 text-warning"></i>Browse Quizzes</a>
+                <a href="#" onclick="App.loadView('leaderboard'); return false;" class="text-light text-decoration-none"><i class="fas fa-trophy me-1 text-info"></i>Leaderboard</a>
+                <a href="#" onclick="App.openAuthModal(); return false;" class="text-light text-decoration-none"><i class="fas fa-sign-in-alt me-1 text-success"></i>Sign In</a>
+            </div>
         </div>
     </footer>
 
@@ -715,6 +790,9 @@
                         <!-- Register Form -->
                         <div class="tab-pane fade" id="pane-register">
                             <form id="registerForm">
+                                <div class="alert alert-warning d-none py-2 small" id="regDisabledAlert">
+                                    New user registrations are currently paused by the administrator.
+                                </div>
                                 <div class="alert alert-danger d-none py-2" id="regError"></div>
                                 <div class="mb-2">
                                     <label class="form-label small fw-semibold">Full Name</label>
@@ -787,14 +865,19 @@
                                 <label class="form-label fw-semibold small">Passing Score (%)</label>
                                 <input type="number" class="form-control" id="adminQuizPassScore" min="1" max="100" value="60" required>
                             </div>
-                            <div class="col-md-6 d-flex align-items-center mt-4">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" id="adminQuizRandomize">
-                                    <label class="form-check-label small fw-semibold" for="adminQuizRandomize">
-                                        Randomize Question Order
-                                    </label>
-                                </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small">Scoring Strategy</label>
+                                <select class="form-select" id="adminQuizScoringMode">
+                                    <option value="STANDARD">Standard (0 for wrong)</option>
+                                    <option value="NEGATIVE_MARKING">Negative Marking (-1 penalty)</option>
+                                </select>
                             </div>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="adminQuizRandomize">
+                            <label class="form-check-label small fw-semibold" for="adminQuizRandomize">
+                                Randomize Question Order
+                            </label>
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -995,7 +1078,7 @@
                             </div>
                             <div class="text-end">
                                 <small class="text-muted d-block">Verified By:</small>
-                                <strong>Galgotias University Board</strong>
+                                <strong>QuizMaster Certification Board</strong>
                             </div>
                         </div>
                     </div>

@@ -21,9 +21,10 @@ buildNumber.properties
 .settings/
 bin/
 
-# Logs
+# Logs & Runtime PID
 *.log
 logs/
+.quiz-app.pid
 
 # OS generated files
 Thumbs.db
@@ -33,3 +34,6 @@ Desktop.ini
 # Environment / Secret overrides
 .env
 *.local
+
+# Local presentation slides (keep out of public GitHub repo)
+docs/*.pdf

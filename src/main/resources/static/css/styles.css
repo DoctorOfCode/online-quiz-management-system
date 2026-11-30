@@ -15,18 +15,20 @@
 }
 
 body {
-    background-color: #f8fafc;
+    background: radial-gradient(circle at top right, #eef2ff 0%, #f8fafc 42%, #f1f5f9 100%);
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     color: #1e293b;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+    -webkit-font-smoothing: antialiased;
 }
 
 /* Navbar */
 .navbar {
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%) !important;
+    box-shadow: 0 6px 20px -4px rgba(15, 23, 42, 0.2);
+    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #4338ca 100%) !important;
+    backdrop-filter: blur(8px);
 }
 
 .navbar-brand {
@@ -35,41 +37,139 @@ body {
     font-size: 1.4rem;
 }
 
+.navbar-dark .navbar-nav .nav-link {
+    border-radius: 999px;
+    padding: 0.45rem 0.9rem;
+    margin: 0 0.15rem;
+    transition: all 0.2s ease;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.navbar-dark .navbar-nav .nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+}
+
+.navbar-dark .navbar-nav .nav-link.active {
+    background-color: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+/* Live Platform Announcement Banner */
+.announcement-banner {
+    background: linear-gradient(90deg, #eff6ff 0%, #eef2ff 100%);
+    border-left: 4px solid var(--primary-color) !important;
+    border-radius: 0.85rem;
+    color: #1e3a8a;
+    padding: 0.85rem 1.25rem;
+}
+
+.announcement-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(79, 70, 229, 0.14);
+    color: var(--primary-color);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
 /* Hero Section */
 .hero-banner {
-    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #312e81 0%, #4f46e5 55%, #7c3aed 100%);
     color: white;
-    border-radius: 1rem;
-    padding: 2.5rem 2rem;
-    box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.3);
+    border-radius: 1.25rem;
+    padding: 2.5rem 2.25rem;
+    box-shadow: 0 18px 36px -12px rgba(79, 70, 229, 0.4);
     margin-bottom: 2rem;
+}
+
+.hero-banner::after {
+    content: "";
+    position: absolute;
+    top: -60px;
+    right: -60px;
+    width: 240px;
+    height: 240px;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 70%);
+    pointer-events: none;
+}
+
+.hero-content {
+    max-width: 680px;
+    position: relative;
+    z-index: 1;
+}
+
+.hero-eyebrow {
+    background: rgba(255, 255, 255, 0.16);
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    font-weight: 600;
+    padding: 0.4rem 0.85rem;
+    font-size: 0.78rem;
+}
+
+.hero-subtitle {
+    color: rgba(248, 250, 252, 0.92);
+    font-size: 0.98rem;
+    line-height: 1.55;
+}
+
+.hero-highlights {
+    position: relative;
+    z-index: 1;
+}
+
+.hero-stat-pill {
+    background: rgba(15, 23, 42, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(6px);
+    color: #f8fafc;
+    padding: 0.55rem 1rem;
+    border-radius: 0.75rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
 }
 
 /* Cards */
 .quiz-card {
-    border: 1px solid var(--border-color);
-    border-radius: 0.85rem;
-    transition: all 0.25s ease-in-out;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    border-top: 3px solid var(--primary-color);
+    border-radius: 1rem;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
     background: white;
     display: flex;
     flex-direction: column;
     height: 100%;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
 }
 
 .quiz-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 12px 20px -5px rgba(0, 0, 0, 0.08);
-    border-color: #cbd5e1;
+    transform: translateY(-5px);
+    box-shadow: 0 18px 30px -10px rgba(79, 70, 229, 0.16);
+    border-color: #c7d2fe;
 }
 
 .kpi-card {
-    border-radius: 0.85rem;
-    border: none;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
-    transition: transform 0.2s;
+    border-radius: 1rem;
+    border: 1px solid rgba(226, 232, 240, 0.7);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 .kpi-card:hover {
-    transform: translateY(-2px);
+    transform: translateY(-3px);
+    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
 }
 
 /* Timer Widget */
@@ -99,11 +199,11 @@ body {
 /* Option Cards in Quiz Mode */
 .option-item {
     border: 2px solid var(--border-color);
-    border-radius: 0.75rem;
+    border-radius: 0.85rem;
     padding: 1rem 1.25rem;
     margin-bottom: 0.75rem;
     cursor: pointer;
-    transition: all 0.15s ease-in-out;
+    transition: all 0.18s ease-in-out;
     background: white;
     display: flex;
     align-items: center;
@@ -112,19 +212,21 @@ body {
 .option-item:hover {
     border-color: var(--primary-color);
     background-color: #f5f3ff;
+    transform: translateX(3px);
 }
 
 .option-item.selected {
     border-color: var(--primary-color);
-    background-color: #e0e7ff;
+    background: linear-gradient(90deg, #eef2ff 0%, #e0e7ff 100%);
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.12);
     font-weight: 600;
 }
 
 /* Question Palette */
 .palette-btn {
-    width: 36px;
-    height: 36px;
-    border-radius: 0.5rem;
+    width: 38px;
+    height: 38px;
+    border-radius: 0.6rem;
     font-weight: 600;
     font-size: 0.85rem;
     display: inline-flex;
@@ -139,6 +241,7 @@ body {
 
 .palette-btn:hover {
     background: #f1f5f9;
+    transform: translateY(-1px);
 }
 
 .palette-btn.active {
@@ -160,8 +263,8 @@ body {
 
 /* Score Ring */
 .score-circle {
-    width: 140px;
-    height: 140px;
+    width: 144px;
+    height: 144px;
     border-radius: 50%;
     display: flex;
     flex-direction: column;
@@ -169,6 +272,8 @@ body {
     justify-content: center;
     margin: 0 auto;
     border: 8px solid;
+    background: #ffffff;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
 }
 
 .score-pass {
@@ -185,9 +290,9 @@ body {
 .certificate-frame {
     border: 12px double #312e81;
     padding: 3rem 2.5rem;
-    background: #ffffff;
-    border-radius: 8px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    background: radial-gradient(circle at center, #ffffff 0%, #f8fafc 100%);
+    border-radius: 10px;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
 }
 
 .certificate-seal {
@@ -276,7 +381,84 @@ body {
 /* Footer */
 footer {
     margin-top: auto;
-    background: #0f172a;
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
     color: #94a3b8;
-    padding: 1.5rem 0;
+    padding: 1.75rem 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+footer a:hover {
+    color: #ffffff !important;
+    text-decoration: underline !important;
+}
+
+/* Responsive Refinements (Mobile & Tablet) */
+@media (max-width: 768px) {
+    .hero-banner {
+        padding: 1.5rem 1.25rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .hero-banner h2 {
+        font-size: 1.45rem;
+    }
+
+    .hero-highlights {
+        flex-direction: row !important;
+        flex-wrap: wrap;
+        width: 100%;
+    }
+
+    .hero-stat-pill {
+        font-size: 0.78rem;
+        padding: 0.45rem 0.75rem;
+    }
+
+    .podium-1 {
+        transform: none;
+    }
+
+    .timer-container {
+        font-size: 1rem;
+        padding: 0.5rem 1rem;
+    }
+
+    .certificate-frame {
+        padding: 1.5rem 1rem;
+        border-width: 6px;
+    }
+
+    #adminTabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        white-space: nowrap;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .score-circle {
+        width: 115px;
+        height: 115px;
+    }
+}
+
+/* Print Stylesheet for Achievement Certificate */
+@media print {
+    nav, main, footer, .no-print, .toast-container, .modal-backdrop {
+        display: none !important;
+    }
+
+    #certificateModal {
+        position: static !important;
+        display: block !important;
+    }
+
+    #certificateModal .modal-dialog {
+        max-width: 100% !important;
+        margin: 0 !important;
+    }
+
+    .certificate-frame {
+        box-shadow: none !important;
+    }
 }
