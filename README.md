@@ -11,6 +11,7 @@
 [![Connection Pool](https://img.shields.io/badge/Connection_Pool-HikariCP-2F4F4F?style=flat-square)](https://github.com/brettwooldridge/HikariCP)
 [![Security](https://img.shields.io/badge/Security-Spring_Security_%2B_JWT-6DB33F?style=flat-square&logo=spring-security&logoColor=white)](https://spring.io/projects/spring-security)
 [![Tests](https://img.shields.io/badge/JUnit_5-19%2F19_Passing-25A162?style=flat-square&logo=junit5&logoColor=white)](https://junit.org/junit5/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
 
 **Quick Links:** [Architecture Guide](docs/ARCHITECTURE_AND_DB_DESIGN.md) | [System Architecture](#4-system-architecture) | [ER Diagram & Schema](#5-database-architecture--schema) | [REST & Servlet APIs](#8-rest-api--jakarta-servlet-reference) | [One-Click Launchers](#11-installation-configuration--launchers) | [Contributing](CONTRIBUTING.md)
 
