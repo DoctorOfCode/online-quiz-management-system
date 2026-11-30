@@ -48,7 +48,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Public frontend and static assets
                         .requestMatchers("/", "/index.html", "/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
-                        // Public Authentication endpoints
+                        // Public Jakarta Servlet endpoints (Diagnostics, Catalog & Report views)
+                        .requestMatchers("/servlets/**").permitAll()
+                        // Public Authentication endpoints & public settings
                         .requestMatchers("/api/auth/**").permitAll()
                         // Embedded H2 Console
                         .requestMatchers("/h2-console/**").permitAll()
@@ -65,7 +67,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/quizzes/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_TEACHER")
                         .requestMatchers(HttpMethod.DELETE, "/api/quizzes/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_TEACHER")
                         .requestMatchers("/api/questions/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_TEACHER")
-                        .requestMatchers("/api/admin/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_TEACHER")
+                        .requestMatchers("/api/admin/**").hasAuthority("ROLE_ADMIN")
                         // Attempts & taking quizzes (students & all authenticated users)
                         .requestMatchers("/api/attempts/**").authenticated()
                         // All other endpoints require authentication

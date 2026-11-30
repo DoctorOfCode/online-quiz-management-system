@@ -26,19 +26,26 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtTokenProvider tokenProvider;
+    private final SystemSettingsService systemSettingsService;
 
     public AuthService(UserRepository userRepository,
                        PasswordEncoder passwordEncoder,
                        AuthenticationManager authenticationManager,
-                       JwtTokenProvider tokenProvider) {
+                       JwtTokenProvider tokenProvider,
+                       SystemSettingsService systemSettingsService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.tokenProvider = tokenProvider;
+        this.systemSettingsService = systemSettingsService;
     }
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
+        if (!systemSettingsService.isRegistrationAllowed()) {
+            throw new BadRequestException("New user registrations are currently disabled by the administrator");
+        }
+
         if (userRepository.existsByUsername(request.getUsername())) {
             throw new BadRequestException("Username is already taken");
         }

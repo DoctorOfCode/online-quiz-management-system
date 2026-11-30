@@ -28,7 +28,7 @@ public class QuizDAOImpl implements QuizDAO {
     @Override
     public Optional<Quiz> findById(Long id) {
         String sql = "SELECT q.id, q.title, q.description, q.time_limit_minutes, q.total_marks, q.passing_score, " +
-                "q.randomize_questions, q.status, q.rejection_reason, q.category_id, q.created_by_user_id, " +
+                "q.randomize_questions, q.scoring_mode, q.status, q.rejection_reason, q.category_id, q.created_by_user_id, " +
                 "q.created_at, q.updated_at FROM quizzes q WHERE q.id = ?";
         try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -48,7 +48,7 @@ public class QuizDAOImpl implements QuizDAO {
     @Override
     public List<Quiz> findAll() {
         String sql = "SELECT id, title, description, time_limit_minutes, total_marks, passing_score, " +
-                "randomize_questions, status, rejection_reason, category_id, created_by_user_id, " +
+                "randomize_questions, scoring_mode, status, rejection_reason, category_id, created_by_user_id, " +
                 "created_at, updated_at FROM quizzes ORDER BY id DESC";
         List<Quiz> list = new ArrayList<>();
         try (Connection conn = dataSource.getConnection();
@@ -67,7 +67,7 @@ public class QuizDAOImpl implements QuizDAO {
     @Override
     public List<Quiz> findByStatus(QuizStatus status) {
         String sql = "SELECT id, title, description, time_limit_minutes, total_marks, passing_score, " +
-                "randomize_questions, status, rejection_reason, category_id, created_by_user_id, " +
+                "randomize_questions, scoring_mode, status, rejection_reason, category_id, created_by_user_id, " +
                 "created_at, updated_at FROM quizzes WHERE status = ? ORDER BY id DESC";
         List<Quiz> list = new ArrayList<>();
         try (Connection conn = dataSource.getConnection();
@@ -89,8 +89,8 @@ public class QuizDAOImpl implements QuizDAO {
     public Quiz save(Quiz quiz) {
         if (quiz.getId() == null) {
             String sql = "INSERT INTO quizzes (title, description, time_limit_minutes, total_marks, passing_score, " +
-                    "randomize_questions, status, rejection_reason, category_id, created_by_user_id, created_at, updated_at) " +
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                    "randomize_questions, scoring_mode, status, rejection_reason, category_id, created_by_user_id, created_at, updated_at) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
             try (Connection conn = dataSource.getConnection();
                  PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
@@ -101,16 +101,17 @@ public class QuizDAOImpl implements QuizDAO {
                 ps.setInt(4, quiz.getTotalMarks() != null ? quiz.getTotalMarks() : 0);
                 ps.setInt(5, quiz.getPassingScore());
                 ps.setBoolean(6, quiz.getRandomizeQuestions() != null ? quiz.getRandomizeQuestions() : false);
-                ps.setString(7, quiz.getStatus() != null ? quiz.getStatus().name() : QuizStatus.APPROVED.name());
-                ps.setString(8, quiz.getRejectionReason());
-                ps.setLong(9, quiz.getCategory() != null ? quiz.getCategory().getId() : 1L);
+                ps.setString(7, quiz.getScoringMode());
+                ps.setString(8, quiz.getStatus() != null ? quiz.getStatus().name() : QuizStatus.APPROVED.name());
+                ps.setString(9, quiz.getRejectionReason());
+                ps.setLong(10, quiz.getCategory() != null ? quiz.getCategory().getId() : 1L);
                 if (quiz.getCreator() != null && quiz.getCreator().getId() != null) {
-                    ps.setLong(10, quiz.getCreator().getId());
+                    ps.setLong(11, quiz.getCreator().getId());
                 } else {
-                    ps.setNull(10, Types.BIGINT);
+                    ps.setNull(11, Types.BIGINT);
                 }
-                ps.setTimestamp(11, Timestamp.valueOf(now));
                 ps.setTimestamp(12, Timestamp.valueOf(now));
+                ps.setTimestamp(13, Timestamp.valueOf(now));
 
                 ps.executeUpdate();
                 try (ResultSet keys = ps.getGeneratedKeys()) {
@@ -126,7 +127,7 @@ public class QuizDAOImpl implements QuizDAO {
             }
         } else {
             String sql = "UPDATE quizzes SET title = ?, description = ?, time_limit_minutes = ?, total_marks = ?, " +
-                    "passing_score = ?, randomize_questions = ?, status = ?, rejection_reason = ?, updated_at = ? WHERE id = ?";
+                    "passing_score = ?, randomize_questions = ?, scoring_mode = ?, status = ?, rejection_reason = ?, updated_at = ? WHERE id = ?";
             try (Connection conn = dataSource.getConnection();
                  PreparedStatement ps = conn.prepareStatement(sql)) {
 
@@ -137,10 +138,11 @@ public class QuizDAOImpl implements QuizDAO {
                 ps.setInt(4, quiz.getTotalMarks() != null ? quiz.getTotalMarks() : 0);
                 ps.setInt(5, quiz.getPassingScore());
                 ps.setBoolean(6, quiz.getRandomizeQuestions() != null ? quiz.getRandomizeQuestions() : false);
-                ps.setString(7, quiz.getStatus().name());
-                ps.setString(8, quiz.getRejectionReason());
-                ps.setTimestamp(9, Timestamp.valueOf(now));
-                ps.setLong(10, quiz.getId());
+                ps.setString(7, quiz.getScoringMode());
+                ps.setString(8, quiz.getStatus().name());
+                ps.setString(9, quiz.getRejectionReason());
+                ps.setTimestamp(10, Timestamp.valueOf(now));
+                ps.setLong(11, quiz.getId());
 
                 ps.executeUpdate();
                 quiz.setUpdatedAt(now);
@@ -206,6 +208,7 @@ public class QuizDAOImpl implements QuizDAO {
         q.setTotalMarks(rs.getInt("total_marks"));
         q.setPassingScore(rs.getInt("passing_score"));
         q.setRandomizeQuestions(rs.getBoolean("randomize_questions"));
+        q.setScoringMode(rs.getString("scoring_mode"));
         String st = rs.getString("status");
         q.setStatus(st != null ? QuizStatus.valueOf(st) : QuizStatus.APPROVED);
         q.setRejectionReason(rs.getString("rejection_reason"));

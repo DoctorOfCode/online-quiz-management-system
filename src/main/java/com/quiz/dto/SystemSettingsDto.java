@@ -7,7 +7,7 @@ public class SystemSettingsDto {
     private Integer defaultPassingScore = 50;
     private Boolean allowRegistrations = true;
     private Boolean maintenanceMode = false;
-    private String announcement = "Welcome to Galgotias University Quiz Evaluation Portal!";
+    private String announcement = "Welcome to QuizMaster! Challenge yourself with timed assessments and track your progress.";
 
     public SystemSettingsDto() {
     }

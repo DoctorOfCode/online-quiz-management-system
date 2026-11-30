@@ -1,6 +1,8 @@
 package com.quiz.controller;
 
 import com.quiz.dto.*;
+import com.quiz.exception.UnauthorizedException;
+import com.quiz.model.Role;
 import com.quiz.model.User;
 import com.quiz.service.AuthService;
 import com.quiz.service.QuizAttemptService;
@@ -54,8 +56,12 @@ public class QuizAttemptController {
     }
 
     @GetMapping("/user/{userId}")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_TEACHER') or #userId == authentication.principal.id")
     public ResponseEntity<ApiResponse<List<AttemptSummaryDto>>> getUserAttempts(@PathVariable Long userId) {
+        User currentUser = authService.getCurrentAuthenticatedUser();
+        boolean isStaff = currentUser.getRole() == Role.ROLE_ADMIN || currentUser.getRole() == Role.ROLE_TEACHER;
+        if (!isStaff && !currentUser.getId().equals(userId)) {
+            throw new UnauthorizedException("You are not authorized to view another user's attempts");
+        }
         List<AttemptSummaryDto> attempts = attemptService.getUserAttempts(userId);
         return ResponseEntity.ok(ApiResponse.success("User attempts retrieved successfully", attempts));
     }

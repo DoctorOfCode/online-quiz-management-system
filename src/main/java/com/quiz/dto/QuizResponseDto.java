@@ -11,6 +11,7 @@ public class QuizResponseDto {
     private Integer totalMarks;
     private Integer passingScore;
     private Boolean randomizeQuestions;
+    private String scoringMode = "STANDARD";
     private Long categoryId;
     private String categoryName;
     private int questionCount;
@@ -27,6 +28,14 @@ public class QuizResponseDto {
                            Integer passingScore, Boolean randomizeQuestions, Long categoryId, String categoryName,
                            int questionCount, String createdBy, QuizStatus status, String rejectionReason,
                            Double averageRating, LocalDateTime createdAt) {
+        this(id, title, description, timeLimitMinutes, totalMarks, passingScore, randomizeQuestions, "STANDARD",
+                categoryId, categoryName, questionCount, createdBy, status, rejectionReason, averageRating, createdAt);
+    }
+
+    public QuizResponseDto(Long id, String title, String description, Integer timeLimitMinutes, Integer totalMarks,
+                           Integer passingScore, Boolean randomizeQuestions, String scoringMode, Long categoryId, String categoryName,
+                           int questionCount, String createdBy, QuizStatus status, String rejectionReason,
+                           Double averageRating, LocalDateTime createdAt) {
         this.id = id;
         this.title = title;
         this.description = description;
@@ -34,6 +43,7 @@ public class QuizResponseDto {
         this.totalMarks = totalMarks;
         this.passingScore = passingScore;
         this.randomizeQuestions = randomizeQuestions;
+        this.scoringMode = (scoringMode != null && !scoringMode.isBlank()) ? scoringMode : "STANDARD";
         this.categoryId = categoryId;
         this.categoryName = categoryName;
         this.questionCount = questionCount;
@@ -98,6 +108,14 @@ public class QuizResponseDto {
 
     public void setRandomizeQuestions(Boolean randomizeQuestions) {
         this.randomizeQuestions = randomizeQuestions;
+    }
+
+    public String getScoringMode() {
+        return scoringMode;
+    }
+
+    public void setScoringMode(String scoringMode) {
+        this.scoringMode = scoringMode;
     }
 
     public Long getCategoryId() {

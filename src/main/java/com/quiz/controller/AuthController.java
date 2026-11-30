@@ -4,8 +4,10 @@ import com.quiz.dto.ApiResponse;
 import com.quiz.dto.AuthRequest;
 import com.quiz.dto.AuthResponse;
 import com.quiz.dto.RegisterRequest;
+import com.quiz.dto.SystemSettingsDto;
 import com.quiz.dto.UserDto;
 import com.quiz.service.AuthService;
+import com.quiz.service.SystemSettingsService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,9 +18,11 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final SystemSettingsService systemSettingsService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, SystemSettingsService systemSettingsService) {
         this.authService = authService;
+        this.systemSettingsService = systemSettingsService;
     }
 
     @PostMapping("/register")
@@ -38,5 +42,11 @@ public class AuthController {
     public ResponseEntity<ApiResponse<UserDto>> getCurrentUser() {
         UserDto userDto = authService.getCurrentUserDto();
         return ResponseEntity.ok(ApiResponse.success("Current user profile retrieved", userDto));
+    }
+
+    @GetMapping("/settings")
+    public ResponseEntity<ApiResponse<SystemSettingsDto>> getPublicSettings() {
+        SystemSettingsDto settings = systemSettingsService.getSettings();
+        return ResponseEntity.ok(ApiResponse.success("Public platform settings retrieved", settings));
     }
 }

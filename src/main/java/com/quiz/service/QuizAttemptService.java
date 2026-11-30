@@ -28,6 +28,7 @@ public class QuizAttemptService {
     private final QuestionRepository questionRepository;
     private final QuizService quizService;
     private final ScoringStrategyFactory scoringStrategyFactory;
+    private final SystemSettingsService systemSettingsService;
 
     public QuizAttemptService(QuizAttemptRepository attemptRepository,
                               AttemptAnswerRepository attemptAnswerRepository,
@@ -36,7 +37,8 @@ public class QuizAttemptService {
                               CategoryRepository categoryRepository,
                               QuestionRepository questionRepository,
                               QuizService quizService,
-                              ScoringStrategyFactory scoringStrategyFactory) {
+                              ScoringStrategyFactory scoringStrategyFactory,
+                              SystemSettingsService systemSettingsService) {
         this.attemptRepository = attemptRepository;
         this.attemptAnswerRepository = attemptAnswerRepository;
         this.quizRepository = quizRepository;
@@ -45,10 +47,15 @@ public class QuizAttemptService {
         this.questionRepository = questionRepository;
         this.quizService = quizService;
         this.scoringStrategyFactory = scoringStrategyFactory;
+        this.systemSettingsService = systemSettingsService;
     }
 
     @Transactional
     public QuizStartResponseDto startQuiz(Long quizId, User user) {
+        if (systemSettingsService.isMaintenanceMode() && user.getRole() == Role.ROLE_STUDENT) {
+            throw new BadRequestException("The platform is currently in maintenance mode. Quiz attempts are temporarily paused.");
+        }
+
         Quiz quiz = quizRepository.findById(quizId)
                 .orElseThrow(() -> new ResourceNotFoundException("Quiz not found with id: " + quizId));
 
@@ -117,8 +124,8 @@ public class QuizAttemptService {
         int correctCount = 0;
         List<QuestionResultDto> questionResults = new ArrayList<>();
 
-        // Resolve polymorphic scoring strategy
-        ScoringStrategy scoringStrategy = scoringStrategyFactory.getStrategy("STANDARD");
+        // Resolve polymorphic scoring strategy based on the quiz's configured mode
+        ScoringStrategy scoringStrategy = scoringStrategyFactory.getStrategy(quiz.getScoringMode());
 
         for (Question question : quiz.getQuestions()) {
             List<Long> userSelectedIds = answersMap.getOrDefault(question.getId(), Collections.emptyList());
@@ -131,13 +138,13 @@ public class QuizAttemptService {
 
             Set<Long> selectedSet = new HashSet<>(userSelectedIds);
 
-            // Polymorphic evaluation using OOP strategy pattern
+            // Polymorphic evaluation using OOP strategy pattern (handles both positive & negative marks)
             ScoreResult scoreResult = scoringStrategy.evaluate(question, selectedSet, correctOptionIds);
             boolean isQuestionCorrect = scoreResult.isCorrect();
             int marksAwarded = scoreResult.getMarksAwarded();
 
+            totalEarnedScore += marksAwarded;
             if (isQuestionCorrect) {
-                totalEarnedScore += marksAwarded;
                 correctCount++;
             }
 
@@ -195,6 +202,7 @@ public class QuizAttemptService {
                 attempt.getCompletedAt(),
                 attempt.getTimeTakenSeconds(),
                 attempt.getStatus(),
+                quiz.getScoringMode(),
                 questionResults
         );
     }
@@ -274,6 +282,7 @@ public class QuizAttemptService {
                 attempt.getCompletedAt(),
                 attempt.getTimeTakenSeconds(),
                 attempt.getStatus(),
+                quiz.getScoringMode(),
                 questionResults
         );
     }
