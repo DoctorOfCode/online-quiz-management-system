@@ -103,6 +103,7 @@ public class QuizService {
         quiz.setTimeLimitMinutes(dto.getTimeLimitMinutes());
         quiz.setPassingScore(dto.getPassingScore());
         quiz.setRandomizeQuestions(dto.getRandomizeQuestions() != null ? dto.getRandomizeQuestions() : false);
+        quiz.setScoringMode(normalizeScoringMode(dto.getScoringMode()));
         quiz.setCategory(category);
         quiz.setCreator(creator);
         quiz.setTotalMarks(0);
@@ -131,6 +132,7 @@ public class QuizService {
         quiz.setTimeLimitMinutes(dto.getTimeLimitMinutes());
         quiz.setPassingScore(dto.getPassingScore());
         quiz.setRandomizeQuestions(dto.getRandomizeQuestions() != null ? dto.getRandomizeQuestions() : false);
+        quiz.setScoringMode(normalizeScoringMode(dto.getScoringMode()));
         quiz.setCategory(category);
 
         Quiz updated = quizRepository.save(quiz);
@@ -196,6 +198,7 @@ public class QuizService {
                 quiz.getTotalMarks(),
                 quiz.getPassingScore(),
                 quiz.getRandomizeQuestions(),
+                quiz.getScoringMode(),
                 categoryId,
                 categoryName,
                 questionCount,
@@ -205,6 +208,13 @@ public class QuizService {
                 avgRating,
                 quiz.getCreatedAt()
         );
+    }
+
+    private String normalizeScoringMode(String scoringMode) {
+        if ("NEGATIVE_MARKING".equalsIgnoreCase(scoringMode)) {
+            return "NEGATIVE_MARKING";
+        }
+        return "STANDARD";
     }
 
     public QuestionDto mapQuestionToDto(Question question, boolean isStudentView) {

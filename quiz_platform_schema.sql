@@ -1,6 +1,5 @@
 -- =====================================================================
--- Java-Based Online Quiz Platform - Complete MySQL Database Schema
--- Prepared for Galgotias University - Review 1: Code Completion
+-- Online Quiz Management System - Complete MySQL Database Schema
 -- Engine: MySQL 8.0+ / InnoDB
 -- =====================================================================
 
@@ -31,7 +30,7 @@ CREATE TABLE IF NOT EXISTS categories (
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- 3. Quizzes Table (with status for Admin Approval workflow)
+-- 3. Quizzes Table (with status & scoring_mode for Admin Approval and Dynamic Scoring)
 CREATE TABLE IF NOT EXISTS quizzes (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     title VARCHAR(150) NOT NULL,
@@ -40,6 +39,7 @@ CREATE TABLE IF NOT EXISTS quizzes (
     total_marks INT NOT NULL DEFAULT 0,
     passing_score INT NOT NULL DEFAULT 50,
     randomize_questions BOOLEAN NOT NULL DEFAULT FALSE,
+    scoring_mode ENUM('STANDARD', 'NEGATIVE_MARKING') NOT NULL DEFAULT 'STANDARD',
     status ENUM('DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'REJECTED') NOT NULL DEFAULT 'APPROVED',
     rejection_reason VARCHAR(500),
     category_id BIGINT NOT NULL,
@@ -55,7 +55,7 @@ CREATE TABLE IF NOT EXISTS quizzes (
 -- 4. Questions Table
 CREATE TABLE IF NOT EXISTS questions (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    question_text VARCHAR(1000) NOT NULL,
+    question_text VARCHAR(2000) NOT NULL,
     question_type ENUM('SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE') NOT NULL DEFAULT 'SINGLE_CHOICE',
     marks INT NOT NULL DEFAULT 1,
     explanation VARCHAR(1000),
@@ -67,7 +67,7 @@ CREATE TABLE IF NOT EXISTS questions (
 -- 5. Options Table
 CREATE TABLE IF NOT EXISTS options (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    option_text VARCHAR(500) NOT NULL,
+    option_text VARCHAR(1000) NOT NULL,
     is_correct BOOLEAN NOT NULL DEFAULT FALSE,
     question_id BIGINT NOT NULL,
     CONSTRAINT fk_option_question FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE,
@@ -86,7 +86,7 @@ CREATE TABLE IF NOT EXISTS quiz_attempts (
     started_at DATETIME NOT NULL,
     completed_at DATETIME,
     time_taken_seconds BIGINT NOT NULL DEFAULT 0,
-    status ENUM('IN_PROGRESS', 'COMPLETED', 'TIMED_OUT', 'ABANDONED') NOT NULL DEFAULT 'IN_PROGRESS',
+    status ENUM('IN_PROGRESS', 'COMPLETED', 'TIMED_OUT') NOT NULL DEFAULT 'IN_PROGRESS',
     passed BOOLEAN NOT NULL DEFAULT FALSE,
     CONSTRAINT fk_attempt_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT fk_attempt_quiz FOREIGN KEY (quiz_id) REFERENCES quizzes(id) ON DELETE CASCADE,
@@ -98,13 +98,14 @@ CREATE TABLE IF NOT EXISTS quiz_attempts (
 -- 7. Attempt Answers Table
 CREATE TABLE IF NOT EXISTS attempt_answers (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    quiz_attempt_id BIGINT NOT NULL,
+    attempt_id BIGINT NOT NULL,
     question_id BIGINT NOT NULL,
     selected_option_ids VARCHAR(255),
-    is_correct BOOLEAN,
+    is_correct BOOLEAN NOT NULL DEFAULT FALSE,
     marks_awarded INT NOT NULL DEFAULT 0,
-    CONSTRAINT fk_answer_attempt FOREIGN KEY (quiz_attempt_id) REFERENCES quiz_attempts(id) ON DELETE CASCADE,
-    CONSTRAINT fk_answer_question FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE
+    CONSTRAINT fk_answer_attempt FOREIGN KEY (attempt_id) REFERENCES quiz_attempts(id) ON DELETE CASCADE,
+    CONSTRAINT fk_answer_question FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE,
+    INDEX idx_answer_attempt (attempt_id)
 ) ENGINE=InnoDB;
 
 -- 8. Participant Feedback Table
@@ -119,4 +120,17 @@ CREATE TABLE IF NOT EXISTS feedback (
     CONSTRAINT fk_feedback_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT fk_feedback_quiz FOREIGN KEY (quiz_id) REFERENCES quizzes(id) ON DELETE CASCADE,
     INDEX idx_feedback_quiz (quiz_id)
+) ENGINE=InnoDB;
+
+-- 9. Platform System Settings Table (Persisted Config)
+CREATE TABLE IF NOT EXISTS system_settings (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    platform_name VARCHAR(150) NOT NULL DEFAULT 'QuizMaster Online Quiz Platform',
+    default_time_limit_minutes INT NOT NULL DEFAULT 15,
+    default_passing_score INT NOT NULL DEFAULT 50,
+    allow_registrations BOOLEAN NOT NULL DEFAULT TRUE,
+    maintenance_mode BOOLEAN NOT NULL DEFAULT FALSE,
+    announcement VARCHAR(500),
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;

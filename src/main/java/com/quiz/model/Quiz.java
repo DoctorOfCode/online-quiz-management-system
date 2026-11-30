@@ -26,6 +26,9 @@ public class Quiz extends BaseEntity {
     @Column(name = "randomize_questions", nullable = false)
     private Boolean randomizeQuestions = false;
 
+    @Column(name = "scoring_mode", nullable = false, length = 30)
+    private String scoringMode = "STANDARD";
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 30)
     private QuizStatus status = QuizStatus.APPROVED;
@@ -117,6 +120,14 @@ public class Quiz extends BaseEntity {
 
     public void setRandomizeQuestions(Boolean randomizeQuestions) {
         this.randomizeQuestions = randomizeQuestions;
+    }
+
+    public String getScoringMode() {
+        return scoringMode != null && !scoringMode.isBlank() ? scoringMode : "STANDARD";
+    }
+
+    public void setScoringMode(String scoringMode) {
+        this.scoringMode = (scoringMode != null && !scoringMode.isBlank()) ? scoringMode.trim().toUpperCase() : "STANDARD";
     }
 
     public QuizStatus getStatus() {

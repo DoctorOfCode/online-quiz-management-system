@@ -1,6 +1,5 @@
 -- =====================================================================
 -- Online Quiz Management System - Database DDL Schema (schema.sql)
--- Galgotias University - Java Project Review 1
 -- Compatible with MySQL 8.x and H2 Database
 -- =====================================================================
 
@@ -32,6 +31,7 @@ CREATE TABLE IF NOT EXISTS quizzes (
     total_marks INT NOT NULL DEFAULT 0,
     passing_score INT NOT NULL DEFAULT 50,
     randomize_questions BOOLEAN NOT NULL DEFAULT FALSE,
+    scoring_mode VARCHAR(30) NOT NULL DEFAULT 'STANDARD',
     status VARCHAR(30) NOT NULL DEFAULT 'APPROVED',
     rejection_reason VARCHAR(500),
     category_id BIGINT NOT NULL,
@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS quizzes (
 
 CREATE TABLE IF NOT EXISTS questions (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    question_text VARCHAR(1000) NOT NULL,
+    question_text VARCHAR(2000) NOT NULL,
     question_type VARCHAR(30) NOT NULL DEFAULT 'SINGLE_CHOICE',
     marks INT NOT NULL DEFAULT 1,
     explanation VARCHAR(1000),
@@ -54,7 +54,7 @@ CREATE TABLE IF NOT EXISTS questions (
 
 CREATE TABLE IF NOT EXISTS options (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    option_text VARCHAR(500) NOT NULL,
+    option_text VARCHAR(1000) NOT NULL,
     is_correct BOOLEAN NOT NULL DEFAULT FALSE,
     question_id BIGINT NOT NULL,
     CONSTRAINT fk_option_question FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE
@@ -79,12 +79,12 @@ CREATE TABLE IF NOT EXISTS quiz_attempts (
 
 CREATE TABLE IF NOT EXISTS attempt_answers (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    quiz_attempt_id BIGINT NOT NULL,
+    attempt_id BIGINT NOT NULL,
     question_id BIGINT NOT NULL,
     selected_option_ids VARCHAR(255),
-    is_correct BOOLEAN,
+    is_correct BOOLEAN NOT NULL DEFAULT FALSE,
     marks_awarded INT NOT NULL DEFAULT 0,
-    CONSTRAINT fk_answer_attempt FOREIGN KEY (quiz_attempt_id) REFERENCES quiz_attempts(id) ON DELETE CASCADE,
+    CONSTRAINT fk_answer_attempt FOREIGN KEY (attempt_id) REFERENCES quiz_attempts(id) ON DELETE CASCADE,
     CONSTRAINT fk_answer_question FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE
 );
 
@@ -98,4 +98,16 @@ CREATE TABLE IF NOT EXISTS feedback (
     updated_at TIMESTAMP,
     CONSTRAINT fk_feedback_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT fk_feedback_quiz FOREIGN KEY (quiz_id) REFERENCES quizzes(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS system_settings (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    platform_name VARCHAR(150) NOT NULL DEFAULT 'QuizMaster Online Quiz Platform',
+    default_time_limit_minutes INT NOT NULL DEFAULT 15,
+    default_passing_score INT NOT NULL DEFAULT 50,
+    allow_registrations BOOLEAN NOT NULL DEFAULT TRUE,
+    maintenance_mode BOOLEAN NOT NULL DEFAULT FALSE,
+    announcement VARCHAR(500),
+    created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP
 );

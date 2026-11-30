@@ -21,6 +21,7 @@ public class QuizResultResponseDto {
     private LocalDateTime completedAt;
     private Long timeTakenSeconds;
     private AttemptStatus status;
+    private String scoringMode = "STANDARD";
     private List<QuestionResultDto> questionResults = new ArrayList<>();
 
     public QuizResultResponseDto() {
@@ -31,6 +32,15 @@ public class QuizResultResponseDto {
                                  Double percentage, Boolean passed, Integer passingScore,
                                  LocalDateTime startedAt, LocalDateTime completedAt, Long timeTakenSeconds,
                                  AttemptStatus status, List<QuestionResultDto> questionResults) {
+        this(attemptId, quizId, quizTitle, studentName, score, totalMarks, totalQuestions, correctAnswers,
+                percentage, passed, passingScore, startedAt, completedAt, timeTakenSeconds, status, "STANDARD", questionResults);
+    }
+
+    public QuizResultResponseDto(Long attemptId, Long quizId, String quizTitle, String studentName,
+                                 Integer score, Integer totalMarks, Integer totalQuestions, Integer correctAnswers,
+                                 Double percentage, Boolean passed, Integer passingScore,
+                                 LocalDateTime startedAt, LocalDateTime completedAt, Long timeTakenSeconds,
+                                 AttemptStatus status, String scoringMode, List<QuestionResultDto> questionResults) {
         this.attemptId = attemptId;
         this.quizId = quizId;
         this.quizTitle = quizTitle;
@@ -46,6 +56,7 @@ public class QuizResultResponseDto {
         this.completedAt = completedAt;
         this.timeTakenSeconds = timeTakenSeconds;
         this.status = status;
+        this.scoringMode = (scoringMode != null && !scoringMode.isBlank()) ? scoringMode : "STANDARD";
         this.questionResults = questionResults != null ? questionResults : new ArrayList<>();
     }
 
@@ -167,6 +178,14 @@ public class QuizResultResponseDto {
 
     public void setStatus(AttemptStatus status) {
         this.status = status;
+    }
+
+    public String getScoringMode() {
+        return scoringMode;
+    }
+
+    public void setScoringMode(String scoringMode) {
+        this.scoringMode = scoringMode;
     }
 
     public List<QuestionResultDto> getQuestionResults() {
