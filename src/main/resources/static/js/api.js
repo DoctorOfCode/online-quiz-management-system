@@ -63,6 +63,7 @@ const API = (() => {
         login: (credentials) => request('/auth/login', { method: 'POST', body: JSON.stringify(credentials) }),
         register: (userData) => request('/auth/register', { method: 'POST', body: JSON.stringify(userData) }),
         getMe: () => request('/auth/me'),
+        getPublicSettings: () => request('/auth/settings'),
 
         // Categories
         getCategories: () => request('/categories'),

@@ -1,5 +1,5 @@
 /**
- * Student Module: Quiz Catalog, Taking Timed Quizzes, Scoring & Review
+ * Student Module: Quiz Catalog, Timed Assessment Engine, Scoring, Feedback & Leaderboard
  */
 const Student = (() => {
     let currentQuizData = null;
@@ -11,10 +11,10 @@ const Student = (() => {
 
     const init = () => {
         setupEventListeners();
+        setupFeedbackStars();
     };
 
     const setupEventListeners = () => {
-        // Search and category filters
         const searchInput = document.getElementById('quizSearchInput');
         if (searchInput) {
             let debounceTimer;
@@ -26,24 +26,17 @@ const Student = (() => {
             });
         }
 
-        // Quiz navigation buttons
-        const btnPrev = document.getElementById('btnPrevQuestion');
-        if (btnPrev) {
-            btnPrev.addEventListener('click', () => {
-                if (currentQuestionIndex > 0) {
-                    renderQuestion(currentQuestionIndex - 1);
-                }
-            });
-        }
+        document.getElementById('btnPrevQuestion')?.addEventListener('click', () => {
+            if (currentQuestionIndex > 0) {
+                renderQuestion(currentQuestionIndex - 1);
+            }
+        });
 
-        const btnNext = document.getElementById('btnNextQuestion');
-        if (btnNext) {
-            btnNext.addEventListener('click', () => {
-                if (currentQuizData && currentQuestionIndex < currentQuizData.questions.length - 1) {
-                    renderQuestion(currentQuestionIndex + 1);
-                }
-            });
-        }
+        document.getElementById('btnNextQuestion')?.addEventListener('click', () => {
+            if (currentQuizData && currentQuestionIndex < currentQuizData.questions.length - 1) {
+                renderQuestion(currentQuestionIndex + 1);
+            }
+        });
 
         const btnFlag = document.getElementById('btnFlagQuestion');
         if (btnFlag) {
@@ -52,36 +45,52 @@ const Student = (() => {
                 const q = currentQuizData.questions[currentQuestionIndex];
                 if (flaggedQuestions.has(q.id)) {
                     flaggedQuestions.delete(q.id);
-                    btnFlag.innerHTML = '<i class="far fa-flag me-1"></i> Flag for Review';
-                    btnFlag.classList.remove('btn-warning');
-                    btnFlag.classList.add('btn-outline-warning');
                 } else {
                     flaggedQuestions.add(q.id);
-                    btnFlag.innerHTML = '<i class="fas fa-flag me-1"></i> Flagged';
-                    btnFlag.classList.remove('btn-outline-warning');
-                    btnFlag.classList.add('btn-warning');
                 }
+                updateFlagButton(q.id);
                 updatePalette();
             });
         }
 
-        // Quiz Submission
-        const btnSubmitQuiz = document.getElementById('btnSubmitQuiz');
-        if (btnSubmitQuiz) {
-            btnSubmitQuiz.addEventListener('click', () => {
-                confirmAndSubmitQuiz();
-            });
-        }
+        document.getElementById('btnSubmitQuiz')?.addEventListener('click', () => {
+            confirmAndSubmitQuiz();
+        });
 
-        const btnConfirmSubmit = document.getElementById('btnConfirmSubmit');
-        if (btnConfirmSubmit) {
-            btnConfirmSubmit.addEventListener('click', () => {
-                const modalEl = document.getElementById('submitConfirmModal');
-                const modal = bootstrap.Modal.getInstance(modalEl);
-                if (modal) modal.hide();
-                executeSubmitQuiz();
+        document.getElementById('btnConfirmSubmit')?.addEventListener('click', () => {
+            const modalEl = document.getElementById('submitConfirmModal');
+            const modal = bootstrap.Modal.getInstance(modalEl);
+            if (modal) modal.hide();
+            executeSubmitQuiz();
+        });
+    };
+
+    const setupFeedbackStars = () => {
+        const stars = document.querySelectorAll('#feedbackStarRating .star');
+        const hiddenInput = document.getElementById('feedbackRatingValue');
+        if (!stars.length || !hiddenInput) return;
+
+        const paintStars = (rating) => {
+            stars.forEach(s => {
+                const val = Number(s.dataset.rating);
+                s.classList.toggle('selected', val <= rating);
             });
-        }
+        };
+
+        stars.forEach(star => {
+            star.addEventListener('click', () => {
+                const rating = Number(star.dataset.rating);
+                hiddenInput.value = rating;
+                paintStars(rating);
+            });
+            star.addEventListener('mouseenter', () => {
+                const rating = Number(star.dataset.rating);
+                stars.forEach(s => s.classList.toggle('hovered', Number(s.dataset.rating) <= rating));
+            });
+            star.addEventListener('mouseleave', () => {
+                stars.forEach(s => s.classList.remove('hovered'));
+            });
+        });
     };
 
     const getSelectedCategoryId = () => {
@@ -90,7 +99,7 @@ const Student = (() => {
     };
 
     /**
-     * Load Categories and Quizzes
+     * Load Categories and Approved Quizzes
      */
     const loadQuizCatalog = async (categoryId = null, keyword = '') => {
         const container = document.getElementById('quizListContainer');
@@ -104,7 +113,6 @@ const Student = (() => {
         `;
 
         try {
-            // Load categories first if container is empty
             const catPills = document.getElementById('categoryPills');
             if (catPills && catPills.children.length <= 1) {
                 const categories = await API.getCategories();
@@ -123,31 +131,45 @@ const Student = (() => {
                 return;
             }
 
-            container.innerHTML = quizzes.map(q => `
-                <div class="col-md-6 col-lg-4 mb-4">
-                    <div class="quiz-card p-4">
-                        <div class="d-flex justify-content-between align-items-start mb-2">
-                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">${q.categoryName || 'General'}</span>
-                            <span class="badge bg-light text-secondary border"><i class="far fa-clock me-1"></i>${q.timeLimitMinutes} mins</span>
-                        </div>
-                        <h5 class="card-title fw-bold text-dark mb-2">${escapeHtml(q.title)}</h5>
-                        <p class="card-text text-muted small flex-grow-1 mb-3">${escapeHtml(q.description || 'No description provided.')}</p>
-                        <div class="border-top pt-3 mt-auto">
-                            <div class="d-flex justify-content-between text-muted small mb-3">
-                                <span><i class="fas fa-list-ol me-1 text-primary"></i>${q.questionCount} Questions</span>
-                                <span><i class="fas fa-check-circle me-1 text-success"></i>Pass: ${q.passingScore}%</span>
+            container.innerHTML = quizzes.map(q => {
+                const isNeg = q.scoringMode === 'NEGATIVE_MARKING';
+                const ratingBadge = q.averageRating && q.averageRating > 0
+                    ? `<span class="badge bg-warning-subtle text-dark border border-warning-subtle"><i class="fas fa-star text-warning me-1"></i>${q.averageRating}</span>`
+                    : '';
+                return `
+                    <div class="col-md-6 col-lg-4 mb-4">
+                        <div class="quiz-card p-4">
+                            <div class="d-flex justify-content-between align-items-start flex-wrap gap-1 mb-2">
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">${escapeHtml(q.categoryName || 'General')}</span>
+                                <div class="d-flex gap-1">
+                                    ${ratingBadge}
+                                    <span class="badge bg-light text-secondary border"><i class="far fa-clock me-1"></i>${q.timeLimitMinutes} mins</span>
+                                </div>
                             </div>
-                            <button class="btn btn-primary w-100 fw-semibold" onclick="Student.startQuiz(${q.id})">
-                                <i class="fas fa-play-circle me-1"></i> Start Quiz
-                            </button>
+                            <h5 class="card-title fw-bold text-dark mb-2">${escapeHtml(q.title)}</h5>
+                            <p class="card-text text-muted small flex-grow-1 mb-3">${escapeHtml(q.description || 'No description provided.')}</p>
+                            <div class="mb-3">
+                                <span class="badge bg-${isNeg ? 'warning text-dark' : 'light text-secondary border'}">
+                                    <i class="fas fa-${isNeg ? 'exclamation-circle' : 'check'} me-1"></i>${isNeg ? 'Negative Marking (-1)' : 'Standard Scoring'}
+                                </span>
+                            </div>
+                            <div class="border-top pt-3 mt-auto">
+                                <div class="d-flex justify-content-between text-muted small mb-3">
+                                    <span><i class="fas fa-list-ol me-1 text-primary"></i>${q.questionCount} Questions</span>
+                                    <span><i class="fas fa-check-circle me-1 text-success"></i>Pass: ${q.passingScore}%</span>
+                                </div>
+                                <button class="btn btn-primary w-100 fw-semibold" onclick="Student.startQuiz(${q.id}, '${escapeHtml(q.scoringMode || 'STANDARD')}')">
+                                    <i class="fas fa-play-circle me-1"></i> Start Quiz
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         } catch (err) {
             container.innerHTML = `
                 <div class="col-12 alert alert-danger">
-                    <i class="fas fa-exclamation-triangle me-2"></i> Failed to load quizzes: ${err.message}
+                    <i class="fas fa-exclamation-triangle me-2"></i> Failed to load quizzes: ${escapeHtml(err.message)}
                 </div>
             `;
         }
@@ -180,9 +202,9 @@ const Student = (() => {
     };
 
     /**
-     * Start a Quiz
+     * Start a Quiz Session
      */
-    const startQuiz = async (quizId) => {
+    const startQuiz = async (quizId, scoringMode = 'STANDARD') => {
         if (!Auth.isLoggedIn()) {
             App.showToast('Please log in or register before taking a quiz.', 'warning');
             App.openAuthModal();
@@ -197,15 +219,20 @@ const Student = (() => {
             userAnswers = {};
             flaggedQuestions.clear();
 
-            // Set countdown timer
             remainingSeconds = data.timeLimitMinutes * 60;
             startTimer();
 
-            // Render view
             App.loadView('taking-quiz');
             document.getElementById('activeQuizTitle').textContent = data.title;
             document.getElementById('activeQuizTotal').textContent = `${data.questions.length} Questions`;
             document.getElementById('activeQuizPass').textContent = `Pass: ${data.passingScore}%`;
+
+            const scoringBadge = document.getElementById('activeQuizScoringBadge');
+            if (scoringBadge) {
+                const isNeg = scoringMode === 'NEGATIVE_MARKING';
+                scoringBadge.textContent = isNeg ? 'Negative Marking (-1)' : 'Standard Scoring';
+                scoringBadge.className = `badge ms-1 ${isNeg ? 'bg-warning text-dark' : 'bg-light text-dark border'}`;
+            }
 
             renderPalette();
             renderQuestion(0);
@@ -214,9 +241,6 @@ const Student = (() => {
         }
     };
 
-    /**
-     * Timer Logic
-     */
     const startTimer = () => {
         if (timerInterval) clearInterval(timerInterval);
 
@@ -238,20 +262,18 @@ const Student = (() => {
         const timerContainer = document.getElementById('timerContainer');
         if (!timerEl) return;
 
-        const m = Math.floor(remainingSeconds / 60);
-        const s = remainingSeconds % 60;
+        const safeSec = Math.max(0, remainingSeconds);
+        const m = Math.floor(safeSec / 60);
+        const s = safeSec % 60;
         timerEl.textContent = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
 
-        if (remainingSeconds <= 60 && timerContainer) {
+        if (safeSec <= 60 && timerContainer) {
             timerContainer.classList.add('timer-warning');
         } else if (timerContainer) {
             timerContainer.classList.remove('timer-warning');
         }
     };
 
-    /**
-     * Render Active Question
-     */
     const renderQuestion = (index) => {
         if (!currentQuizData || !currentQuizData.questions[index]) return;
         currentQuestionIndex = index;
@@ -267,17 +289,16 @@ const Student = (() => {
         if (typeBadge) {
             if (q.questionType === 'MULTIPLE_CHOICE') {
                 typeBadge.textContent = 'Multiple Choice (Select all that apply)';
-                typeBadge.className = 'badge bg-warning text-dark';
+                typeBadge.className = 'badge bg-warning text-dark ms-1';
             } else if (q.questionType === 'TRUE_FALSE') {
                 typeBadge.textContent = 'True / False';
-                typeBadge.className = 'badge bg-info text-dark';
+                typeBadge.className = 'badge bg-info text-dark ms-1';
             } else {
                 typeBadge.textContent = 'Single Choice';
-                typeBadge.className = 'badge bg-secondary';
+                typeBadge.className = 'badge bg-secondary ms-1';
             }
         }
 
-        // Render Options
         const optionsContainer = document.getElementById('qOptionsContainer');
         const selected = userAnswers[q.id] || [];
         const isMulti = q.questionType === 'MULTIPLE_CHOICE';
@@ -287,7 +308,7 @@ const Student = (() => {
             const inputType = isMulti ? 'checkbox' : 'radio';
             return `
                 <div class="option-item ${isChecked ? 'selected' : ''}" onclick="Student.toggleOption(${q.id}, ${opt.id}, ${isMulti})">
-                    <div class="form-check">
+                    <div class="form-check w-100">
                         <input class="form-check-input" type="${inputType}" name="q_opt_${q.id}" id="opt_${opt.id}"
                                value="${opt.id}" ${isChecked ? 'checked' : ''} onclick="event.stopPropagation(); Student.toggleOption(${q.id}, ${opt.id}, ${isMulti})">
                         <label class="form-check-label w-100 ms-2" for="opt_${opt.id}" style="cursor:pointer;">
@@ -298,27 +319,27 @@ const Student = (() => {
             `;
         }).join('');
 
-        // Navigation state
         const btnPrev = document.getElementById('btnPrevQuestion');
         const btnNext = document.getElementById('btnNextQuestion');
         if (btnPrev) btnPrev.disabled = index === 0;
         if (btnNext) btnNext.disabled = index === total - 1;
 
-        // Flag button state
-        const btnFlag = document.getElementById('btnFlagQuestion');
-        if (btnFlag) {
-            if (flaggedQuestions.has(q.id)) {
-                btnFlag.innerHTML = '<i class="fas fa-flag me-1"></i> Flagged';
-                btnFlag.classList.remove('btn-outline-warning');
-                btnFlag.classList.add('btn-warning');
-            } else {
-                btnFlag.innerHTML = '<i class="far fa-flag me-1"></i> Flag for Review';
-                btnFlag.classList.remove('btn-warning');
-                btnFlag.classList.add('btn-outline-warning');
-            }
-        }
-
+        updateFlagButton(q.id);
         updatePalette();
+    };
+
+    const updateFlagButton = (questionId) => {
+        const btnFlag = document.getElementById('btnFlagQuestion');
+        if (!btnFlag) return;
+        if (flaggedQuestions.has(questionId)) {
+            btnFlag.innerHTML = '<i class="fas fa-flag me-1"></i> Flagged';
+            btnFlag.classList.remove('btn-outline-warning');
+            btnFlag.classList.add('btn-warning');
+        } else {
+            btnFlag.innerHTML = '<i class="far fa-flag me-1"></i> Flag for Review';
+            btnFlag.classList.remove('btn-warning');
+            btnFlag.classList.add('btn-outline-warning');
+        }
     };
 
     const toggleOption = (questionId, optionId, isMulti) => {
@@ -338,12 +359,8 @@ const Student = (() => {
         }
 
         renderQuestion(currentQuestionIndex);
-        updatePalette();
     };
 
-    /**
-     * Question Palette
-     */
     const renderPalette = () => {
         const container = document.getElementById('questionPalette');
         if (!container || !currentQuizData) return;
@@ -365,7 +382,6 @@ const Student = (() => {
             if (!btn) return;
 
             btn.className = 'palette-btn';
-
             const isAnswered = userAnswers[q.id] && userAnswers[q.id].length > 0;
             const isFlagged = flaggedQuestions.has(q.id);
 
@@ -379,9 +395,6 @@ const Student = (() => {
         renderQuestion(index);
     };
 
-    /**
-     * Submission
-     */
     const confirmAndSubmitQuiz = () => {
         if (!currentQuizData) return;
 
@@ -394,11 +407,7 @@ const Student = (() => {
 
         const alertUnanswered = document.getElementById('modalUnansweredAlert');
         if (alertUnanswered) {
-            if (unansweredCount > 0) {
-                alertUnanswered.classList.remove('d-none');
-            } else {
-                alertUnanswered.classList.add('d-none');
-            }
+            alertUnanswered.classList.toggle('d-none', unansweredCount <= 0);
         }
 
         const modal = new bootstrap.Modal(document.getElementById('submitConfirmModal'));
@@ -427,12 +436,13 @@ const Student = (() => {
     };
 
     /**
-     * Render Quiz Result Breakdown
+     * Render Quiz Result Breakdown & Reviews
      */
     const renderQuizResult = (result) => {
         App.loadView('quiz-result');
 
-        document.getElementById('resQuizTitle').textContent = result.quizTitle;
+        const isNeg = result.scoringMode === 'NEGATIVE_MARKING';
+        document.getElementById('resQuizTitle').innerHTML = `${escapeHtml(result.quizTitle)} <span class="badge fs-6 align-middle ms-2 bg-${isNeg ? 'warning text-dark' : 'light text-secondary border'}">${isNeg ? 'Negative Marking (-1)' : 'Standard Scoring'}</span>`;
         document.getElementById('resScoreNum').textContent = `${result.score} / ${result.totalMarks}`;
         document.getElementById('resScorePercent').textContent = `${result.percentage}%`;
         document.getElementById('resCorrectCount').textContent = `${result.correctAnswers} / ${result.totalQuestions}`;
@@ -441,7 +451,6 @@ const Student = (() => {
         const secs = result.timeTakenSeconds % 60;
         document.getElementById('resTimeTaken').textContent = `${mins}m ${secs}s`;
 
-        // Pass/Fail Banner & Ring
         const banner = document.getElementById('resPassFailBanner');
         const scoreRing = document.getElementById('resScoreRing');
         const certBtn = document.getElementById('btnViewCertificate');
@@ -449,23 +458,29 @@ const Student = (() => {
         if (result.passed) {
             banner.className = 'alert alert-success d-flex align-items-center mb-4';
             banner.innerHTML = `<i class="fas fa-check-circle fa-2x me-3"></i><div><h5 class="alert-heading mb-1">Congratulations! You Passed!</h5><p class="mb-0">You scored ${result.percentage}%, exceeding the required passing score of ${result.passingScore}%.</p></div>`;
-            if (scoreRing) {
-                scoreRing.className = 'score-circle score-pass';
-            }
+            if (scoreRing) scoreRing.className = 'score-circle score-pass';
             if (certBtn) certBtn.classList.remove('d-none');
         } else {
             banner.className = 'alert alert-danger d-flex align-items-center mb-4';
             banner.innerHTML = `<i class="fas fa-times-circle fa-2x me-3"></i><div><h5 class="alert-heading mb-1">Keep Practicing! You Did Not Pass.</h5><p class="mb-0">You scored ${result.percentage}%. The minimum passing threshold is ${result.passingScore}%.</p></div>`;
-            if (scoreRing) {
-                scoreRing.className = 'score-circle score-fail';
-            }
+            if (scoreRing) scoreRing.className = 'score-circle score-fail';
             if (certBtn) certBtn.classList.add('d-none');
         }
 
-        // Store result for certificate generation
         window.lastQuizResult = result;
 
-        // Render Question Breakdown
+        // Reset feedback button state
+        const btnSubmitFb = document.getElementById('btnSubmitFeedback');
+        if (btnSubmitFb) {
+            btnSubmitFb.disabled = false;
+            btnSubmitFb.innerHTML = '<i class="fas fa-paper-plane me-1"></i> Submit Feedback';
+        }
+        const fbText = document.getElementById('feedbackCommentText');
+        if (fbText) fbText.value = '';
+
+        // Load recent reviews for this quiz
+        loadRecentQuizFeedback(result.quizId);
+
         const breakdownContainer = document.getElementById('resBreakdownContainer');
         if (breakdownContainer && result.questionResults) {
             breakdownContainer.innerHTML = result.questionResults.map((qr, idx) => {
@@ -516,9 +531,51 @@ const Student = (() => {
         }
     };
 
-    /**
-     * My Quiz Attempt History
-     */
+    const submitQuizFeedback = async () => {
+        const res = window.lastQuizResult;
+        if (!res || !res.quizId) return;
+
+        const rating = Number(document.getElementById('feedbackRatingValue')?.value || 5);
+        const comment = document.getElementById('feedbackCommentText')?.value.trim() || '';
+        const btn = document.getElementById('btnSubmitFeedback');
+
+        try {
+            if (btn) btn.disabled = true;
+            await API.submitFeedback({ quizId: res.quizId, rating, comment });
+            App.showToast('Thank you! Your quiz review has been saved.', 'success');
+            if (btn) btn.innerHTML = '<i class="fas fa-check me-1"></i> Submitted';
+            document.getElementById('feedbackCommentText').value = '';
+            await loadRecentQuizFeedback(res.quizId);
+        } catch (err) {
+            if (btn) btn.disabled = false;
+            App.showToast(err.message, 'danger');
+        }
+    };
+
+    const loadRecentQuizFeedback = async (quizId) => {
+        const container = document.getElementById('quizRecentReviewsList');
+        if (!container || !quizId) return;
+
+        try {
+            const reviews = await API.getQuizFeedback(quizId);
+            if (!reviews || reviews.length === 0) {
+                container.innerHTML = '<p class="text-muted small mb-0">No participant reviews submitted for this quiz yet.</p>';
+                return;
+            }
+            container.innerHTML = reviews.slice(0, 5).map(r => `
+                <div class="border-bottom pb-2 mb-2">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <strong class="small">${escapeHtml(r.fullName || r.username)}</strong>
+                        <span class="text-warning small">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
+                    </div>
+                    <p class="small text-muted mb-0">${escapeHtml(r.comment || 'No written comment.')}</p>
+                </div>
+            `).join('');
+        } catch (err) {
+            container.innerHTML = '<p class="text-muted small mb-0">Could not load participant reviews.</p>';
+        }
+    };
+
     const loadMyAttempts = async () => {
         const container = document.getElementById('myAttemptsTableBody');
         if (!container) return;
@@ -561,7 +618,7 @@ const Student = (() => {
                 `;
             }).join('');
         } catch (err) {
-            container.innerHTML = `<tr><td colspan="7" class="text-danger">Failed to load history: ${err.message}</td></tr>`;
+            container.innerHTML = `<tr><td colspan="7" class="text-danger">Failed to load history: ${escapeHtml(err.message)}</td></tr>`;
         }
     };
 
@@ -575,12 +632,27 @@ const Student = (() => {
         }
     };
 
-    /**
-     * Load Global Leaderboard (or per-quiz if quizId provided)
-     */
+    const populateLeaderboardQuizSelect = async () => {
+        const select = document.getElementById('leaderboardQuizSelect');
+        if (!select) return;
+        const previousVal = select.value || 'global';
+        try {
+            const quizzes = await API.getQuizzes();
+            select.innerHTML = '<option value="global">Overall Global Ranking</option>' +
+                (quizzes || []).map(q => `<option value="${q.id}">${escapeHtml(q.title)}</option>`).join('');
+            select.value = [...select.options].some(o => o.value === previousVal) ? previousVal : 'global';
+        } catch (e) {
+            console.warn('Could not populate leaderboard quiz dropdown:', e.message);
+        }
+    };
+
     const loadLeaderboard = async (scopeValue) => {
         const container = document.getElementById('leaderboardTableBody');
         if (!container) return;
+
+        await populateLeaderboardQuizSelect();
+        const select = document.getElementById('leaderboardQuizSelect');
+        const activeScope = scopeValue || (select ? select.value : 'global');
 
         container.innerHTML = `
             <tr><td colspan="7" class="text-center py-4">
@@ -590,14 +662,13 @@ const Student = (() => {
 
         try {
             let entries;
-            const isGlobal = !scopeValue || scopeValue === 'global';
+            const isGlobal = !activeScope || activeScope === 'global';
             if (isGlobal) {
                 entries = await API.getLeaderboard(15);
             } else {
-                entries = await API.getQuizLeaderboard(scopeValue, 15);
+                entries = await API.getQuizLeaderboard(activeScope, 15);
             }
 
-            // Render top-3 podium
             renderPodium(entries);
 
             if (!entries || entries.length === 0) {
@@ -624,18 +695,18 @@ const Student = (() => {
                             <div class="d-flex align-items-center gap-2">
                                 <div class="progress flex-grow-1" style="height:8px;">
                                     <div class="progress-bar bg-${e.percentage >= 80 ? 'success' : e.percentage >= 50 ? 'warning' : 'danger'}"
-                                         style="width:${e.percentage}%"></div>
+                                         style="width:${Math.min(100, Math.max(0, e.percentage))}%"></div>
                                 </div>
                                 <small>${e.percentage}%</small>
                             </div>
                         </td>
-                        <td class="text-muted small">${e.timeTakenSeconds ? Math.floor(e.timeTakenSeconds/60) + 'm ' + (e.timeTakenSeconds%60) + 's' : 'N/A'}</td>
+                        <td class="text-muted small">${e.timeTakenSeconds ? Math.floor(e.timeTakenSeconds / 60) + 'm ' + (e.timeTakenSeconds % 60) + 's' : 'N/A'}</td>
                         <td class="text-muted small">${completedDate}</td>
                     </tr>
                 `;
             }).join('');
         } catch (err) {
-            container.innerHTML = `<tr><td colspan="7" class="text-center text-danger">Failed to load leaderboard: ${err.message}</td></tr>`;
+            container.innerHTML = `<tr><td colspan="7" class="text-center text-danger">Failed to load leaderboard: ${escapeHtml(err.message)}</td></tr>`;
         }
     };
 
@@ -650,19 +721,16 @@ const Student = (() => {
         const colors = ['warning', 'secondary', 'danger'];
         podium.innerHTML = top3.map((e, idx) => `
             <div class="col-md-4">
-                <div class="card border-${colors[idx]} border-2 text-center p-3 shadow-sm">
+                <div class="card podium-card podium-${idx + 1} text-center p-3 shadow-sm">
                     <div class="display-5 mb-1">${medals[idx]}</div>
                     <h6 class="fw-bold mb-1">${escapeHtml(e.fullName || e.username)}</h6>
                     <small class="text-muted d-block mb-2">${escapeHtml(e.quizTitle || '')}</small>
-                    <span class="badge bg-${colors[idx]} fs-6">${e.score}/${e.totalMarks} &bull; ${e.percentage}%</span>
+                    <span class="badge bg-${colors[idx]} ${idx === 0 ? 'text-dark' : ''} fs-6">${e.score}/${e.totalMarks} &bull; ${e.percentage}%</span>
                 </div>
             </div>
         `).join('');
     };
 
-    /**
-     * Show Certificate Modal
-     */
     const showCertificate = () => {
         const res = window.lastQuizResult;
         if (!res || !res.passed) return;
@@ -681,9 +749,9 @@ const Student = (() => {
     };
 
     const escapeHtml = (str) => {
-        if (!str) return '';
+        if (str === null || str === undefined) return '';
         const div = document.createElement('div');
-        div.textContent = str;
+        div.textContent = String(str);
         return div.innerHTML;
     };
 
@@ -697,6 +765,7 @@ const Student = (() => {
         jumpToQuestion,
         loadMyAttempts,
         reviewAttempt,
+        submitQuizFeedback,
         showCertificate,
         printCertificate
     };

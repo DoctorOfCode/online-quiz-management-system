@@ -1,5 +1,5 @@
 /**
- * Admin / Teacher Module: Dashboard, Quiz & Question Management, Analytics
+ * Admin / Teacher Module: Dashboard, Quiz & Question Management, Approvals, User Admin & System Settings
  */
 const Admin = (() => {
     let currentQuizForQuestion = null;
@@ -9,36 +9,39 @@ const Admin = (() => {
     };
 
     const setupEventListeners = () => {
-        // Create Quiz form submission
-        const formCreateQuiz = document.getElementById('formCreateQuiz');
-        if (formCreateQuiz) {
-            formCreateQuiz.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const quizId = document.getElementById('adminQuizId').value;
-                const title = document.getElementById('adminQuizTitle').value.trim();
-                const description = document.getElementById('adminQuizDesc').value.trim();
-                const categoryId = Number(document.getElementById('adminQuizCategory').value);
-                const timeLimitMinutes = Number(document.getElementById('adminQuizTime').value);
-                const passingScore = Number(document.getElementById('adminQuizPassScore').value);
-                const randomizeQuestions = document.getElementById('adminQuizRandomize').checked;
+        // Create / Edit Quiz form submission
+        document.getElementById('formCreateQuiz')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const quizId = document.getElementById('adminQuizId').value;
+            const title = document.getElementById('adminQuizTitle').value.trim();
+            const description = document.getElementById('adminQuizDesc').value.trim();
+            const categoryId = Number(document.getElementById('adminQuizCategory').value);
+            const timeLimitMinutes = Number(document.getElementById('adminQuizTime').value);
+            const passingScore = Number(document.getElementById('adminQuizPassScore').value);
+            const scoringMode = document.getElementById('adminQuizScoringMode')?.value || 'STANDARD';
+            const randomizeQuestions = document.getElementById('adminQuizRandomize').checked;
 
-                try {
-                    if (quizId) {
-                        await API.updateQuiz(quizId, { title, description, categoryId, timeLimitMinutes, passingScore, randomizeQuestions });
-                        App.showToast('Quiz updated successfully!', 'success');
-                    } else {
-                        await API.createQuiz({ title, description, categoryId, timeLimitMinutes, passingScore, randomizeQuestions });
-                        App.showToast('Quiz created successfully!', 'success');
-                    }
+            const payload = { title, description, categoryId, timeLimitMinutes, passingScore, scoringMode, randomizeQuestions };
 
-                    const modal = bootstrap.Modal.getInstance(document.getElementById('modalCreateQuiz'));
-                    if (modal) modal.hide();
-                    loadAdminData();
-                } catch (err) {
-                    App.showToast(err.message, 'danger');
+            try {
+                if (quizId) {
+                    await API.updateQuiz(quizId, payload);
+                    App.showToast('Quiz updated successfully!', 'success');
+                } else {
+                    const created = await API.createQuiz(payload);
+                    const msg = created && created.status === 'PENDING_APPROVAL'
+                        ? 'Quiz created and submitted for Admin approval!'
+                        : 'Quiz created and published!';
+                    App.showToast(msg, 'success');
                 }
-            });
-        }
+
+                const modal = bootstrap.Modal.getInstance(document.getElementById('modalCreateQuiz'));
+                if (modal) modal.hide();
+                await loadAdminData();
+            } catch (err) {
+                App.showToast(err.message, 'danger');
+            }
+        });
 
         // Create Category form submission
         const formCreateCategory = document.getElementById('formCreateCategory');
@@ -54,8 +57,8 @@ const Admin = (() => {
                     const modal = bootstrap.Modal.getInstance(document.getElementById('modalCreateCategory'));
                     if (modal) modal.hide();
                     formCreateCategory.reset();
-                    loadCategoriesList();
-                    loadAnalytics();
+                    await loadCategoriesList();
+                    await loadAnalytics();
                 } catch (err) {
                     App.showToast(err.message, 'danger');
                 }
@@ -70,26 +73,68 @@ const Admin = (() => {
             });
         }
 
-        // Add Option button in Question Builder
-        const btnAddOpt = document.getElementById('btnAddOptionRow');
-        if (btnAddOpt) {
-            btnAddOpt.addEventListener('click', () => {
-                addOptionRow();
-            });
-        }
+        document.getElementById('btnAddOptionRow')?.addEventListener('click', () => {
+            const type = document.getElementById('builderQuestionType')?.value;
+            addOptionRow(type === 'MULTIPLE_CHOICE');
+        });
 
-        // Save Question form
-        const formSaveQuestion = document.getElementById('formSaveQuestion');
-        if (formSaveQuestion) {
-            formSaveQuestion.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                await handleSaveQuestion();
-            });
-        }
+        document.getElementById('formSaveQuestion')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await handleSaveQuestion();
+        });
+
+        // Reject Quiz Modal form submission
+        document.getElementById('formRejectQuiz')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const quizId = document.getElementById('rejectQuizId').value;
+            const reason = document.getElementById('rejectQuizReason').value.trim();
+            if (!quizId) return;
+            try {
+                await API.rejectQuiz(quizId, reason);
+                App.showToast('Quiz rejected with feedback.', 'info');
+                const modal = bootstrap.Modal.getInstance(document.getElementById('modalRejectQuiz'));
+                if (modal) modal.hide();
+                await loadPendingQuizzes();
+                await loadQuizzesTable();
+                await loadSystemAlerts();
+            } catch (err) {
+                App.showToast(err.message, 'danger');
+            }
+        });
+
+        // System Settings form submission
+        document.getElementById('formSystemSettings')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                platformName: document.getElementById('settingPlatformName').value.trim(),
+                defaultTimeLimitMinutes: Number(document.getElementById('settingDefaultTime').value),
+                defaultPassingScore: Number(document.getElementById('settingDefaultPass').value),
+                announcement: document.getElementById('settingAnnouncement').value.trim(),
+                allowRegistrations: document.getElementById('settingAllowRegistration').checked,
+                maintenanceMode: document.getElementById('settingMaintenanceMode').checked
+            };
+            try {
+                await API.updateSettings(payload);
+                App.showToast('Platform settings saved to database!', 'success');
+                await App.applyPublicSettings();
+                await loadSystemAlerts();
+            } catch (err) {
+                App.showToast(err.message, 'danger');
+            }
+        });
+    };
+
+    const toggleAdminOnlyTabs = (isAdmin) => {
+        ['tab-approvals', 'tab-users', 'tab-settings'].forEach(tabId => {
+            const btn = document.getElementById(tabId);
+            if (btn && btn.parentElement) {
+                btn.parentElement.classList.toggle('d-none', !isAdmin);
+            }
+        });
     };
 
     /**
-     * Load All Admin Portal Data
+     * Load All Management Portal Data
      */
     const loadAdminData = async () => {
         if (!Auth.isAdminOrTeacher()) {
@@ -98,73 +143,168 @@ const Admin = (() => {
             return;
         }
 
-        await loadAnalytics();
-        await loadQuizzesTable();
-        await loadCategoriesList();
-        await loadAllAttemptsTable();
+        const isAdmin = Auth.isAdmin();
+        toggleAdminOnlyTabs(isAdmin);
+
+        const tasks = [
+            loadAnalytics(),
+            loadQuizzesTable(),
+            loadCategoriesList(),
+            loadAllAttemptsTable()
+        ];
+
+        if (isAdmin) {
+            tasks.push(
+                loadPendingQuizzes(),
+                loadUsersList(),
+                loadSystemAlerts(),
+                loadSystemSettings()
+            );
+        }
+
+        await Promise.allSettled(tasks);
     };
 
-    /**
-     * Analytics
-     */
     const loadAnalytics = async () => {
         try {
             const data = await API.getAnalytics();
-            document.getElementById('kpiTotalQuizzes').textContent = data.totalQuizzes;
-            document.getElementById('kpiTotalQuestions').textContent = data.totalQuestions;
-            document.getElementById('kpiTotalStudents').textContent = data.totalStudents;
-            document.getElementById('kpiTotalAttempts').textContent = data.totalAttempts;
-            document.getElementById('kpiPassRate').textContent = `${data.passRatePercentage}%`;
+            const setEl = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = val;
+            };
+            setEl('kpiTotalQuizzes', data.totalQuizzes);
+            setEl('kpiTotalQuestions', data.totalQuestions);
+            setEl('kpiTotalStudents', data.totalStudents);
+            setEl('kpiTotalAttempts', data.totalAttempts);
+            setEl('kpiPassRate', `${data.passRatePercentage}%`);
         } catch (err) {
             console.error('Failed to load analytics', err);
         }
     };
 
-    /**
-     * Quizzes Table
-     */
+    const statusBadgeHtml = (status, reason) => {
+        if (status === 'APPROVED') {
+            return '<span class="badge bg-success-subtle text-success border border-success-subtle">APPROVED</span>';
+        }
+        if (status === 'PENDING_APPROVAL') {
+            return '<span class="badge bg-warning-subtle text-dark border border-warning-subtle">PENDING</span>';
+        }
+        if (status === 'REJECTED') {
+            return `<span class="badge bg-danger-subtle text-danger border border-danger-subtle" title="${escapeHtml(reason || '')}">REJECTED</span>`;
+        }
+        return `<span class="badge bg-secondary">${escapeHtml(status || 'DRAFT')}</span>`;
+    };
+
     const loadQuizzesTable = async () => {
         const tbody = document.getElementById('adminQuizzesTableBody');
         if (!tbody) return;
 
-        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-3"><div class="spinner-border spinner-border-sm text-primary"></div></td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center py-3"><div class="spinner-border spinner-border-sm text-primary"></div></td></tr>`;
 
         try {
-            const quizzes = await API.getQuizzes();
+            const quizzes = await API.getQuizzes(null, '', true);
             if (!quizzes || quizzes.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">No quizzes created yet.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted py-4">No quizzes created yet.</td></tr>`;
                 return;
             }
 
-            tbody.innerHTML = quizzes.map(q => `
+            tbody.innerHTML = quizzes.map(q => {
+                const isNeg = q.scoringMode === 'NEGATIVE_MARKING';
+                const ratingStr = q.averageRating && q.averageRating > 0 ? `★ ${q.averageRating}` : '—';
+                return `
+                    <tr>
+                        <td class="fw-bold">${q.id}</td>
+                        <td>
+                            <div class="fw-semibold">${escapeHtml(q.title)}</div>
+                            <small class="text-muted">${isNeg ? 'Negative Marking (-1)' : 'Standard Scoring'}</small>
+                        </td>
+                        <td><span class="badge bg-light text-dark border">${escapeHtml(q.categoryName)}</span></td>
+                        <td>${statusBadgeHtml(q.status, q.rejectionReason)}</td>
+                        <td class="text-warning fw-semibold">${ratingStr}</td>
+                        <td>${q.timeLimitMinutes} min</td>
+                        <td>${q.questionCount} (${q.totalMarks} marks)</td>
+                        <td>${q.passingScore}%</td>
+                        <td class="text-nowrap">
+                            <button class="btn btn-sm btn-outline-success me-1" title="Add / Manage Questions" onclick="Admin.openQuestionBuilder(${q.id})">
+                                <i class="fas fa-plus-circle me-1"></i> Questions
+                            </button>
+                            <button class="btn btn-sm btn-outline-primary me-1" title="Edit Quiz" onclick="Admin.openEditQuizModal(${q.id})">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" title="Delete Quiz" onclick="Admin.deleteQuiz(${q.id})">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="9" class="text-danger">Failed to load: ${escapeHtml(err.message)}</td></tr>`;
+        }
+    };
+
+    const loadPendingQuizzes = async () => {
+        const tbody = document.getElementById('adminApprovalsTableBody');
+        const badge = document.getElementById('badgePendingCount');
+        if (!tbody) return;
+
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-3"><div class="spinner-border spinner-border-sm text-warning"></div></td></tr>`;
+
+        try {
+            const pending = await API.getPendingQuizzes();
+            const count = pending ? pending.length : 0;
+            if (badge) {
+                badge.textContent = count;
+                badge.classList.toggle('d-none', count === 0);
+            }
+
+            if (count === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">No quizzes pending approval.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = pending.map(q => `
                 <tr>
                     <td class="fw-bold">${q.id}</td>
                     <td class="fw-semibold">${escapeHtml(q.title)}</td>
                     <td><span class="badge bg-light text-dark border">${escapeHtml(q.categoryName)}</span></td>
+                    <td>${escapeHtml(q.createdBy || 'Teacher')}</td>
                     <td>${q.timeLimitMinutes} min</td>
                     <td>${q.questionCount} (${q.totalMarks} marks)</td>
-                    <td>${q.passingScore}%</td>
-                    <td>
-                        <button class="btn btn-sm btn-outline-success me-1" title="Add / Manage Questions" onclick="Admin.openQuestionBuilder(${q.id}, '${escapeHtml(q.title)}')">
-                            <i class="fas fa-plus-circle me-1"></i> Questions
+                    <td class="text-nowrap">
+                        <button class="btn btn-sm btn-success me-1" onclick="Admin.approveQuiz(${q.id})">
+                            <i class="fas fa-check me-1"></i> Approve
                         </button>
-                        <button class="btn btn-sm btn-outline-primary me-1" title="Edit Quiz" onclick="Admin.openEditQuizModal(${q.id})">
-                            <i class="fas fa-edit"></i>
-                        </button>
-                        <button class="btn btn-sm btn-outline-danger" title="Delete Quiz" onclick="Admin.deleteQuiz(${q.id})">
-                            <i class="fas fa-trash"></i>
+                        <button class="btn btn-sm btn-outline-danger" onclick="Admin.openRejectModal(${q.id})">
+                            <i class="fas fa-times me-1"></i> Reject
                         </button>
                     </td>
                 </tr>
             `).join('');
         } catch (err) {
-            tbody.innerHTML = `<tr><td colspan="7" class="text-danger">Failed to load: ${err.message}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="7" class="text-danger">Failed to load pending quizzes: ${escapeHtml(err.message)}</td></tr>`;
         }
     };
 
-    /**
-     * Categories List
-     */
+    const approveQuiz = async (quizId) => {
+        try {
+            await API.approveQuiz(quizId);
+            App.showToast('Quiz approved and published to catalog!', 'success');
+            await loadPendingQuizzes();
+            await loadQuizzesTable();
+            await loadSystemAlerts();
+        } catch (err) {
+            App.showToast(err.message, 'danger');
+        }
+    };
+
+    const openRejectModal = (quizId) => {
+        document.getElementById('rejectQuizId').value = quizId;
+        document.getElementById('rejectQuizReason').value = '';
+        const modal = new bootstrap.Modal(document.getElementById('modalRejectQuiz'));
+        modal.show();
+    };
+
     const loadCategoriesList = async () => {
         const container = document.getElementById('adminCategoriesList');
         const selectCat = document.getElementById('adminQuizCategory');
@@ -172,8 +312,6 @@ const Admin = (() => {
 
         try {
             const categories = await API.getCategories();
-
-            // Populate table/list
             container.innerHTML = categories.map(c => `
                 <div class="list-group-item d-flex justify-content-between align-items-center">
                     <div>
@@ -189,7 +327,6 @@ const Admin = (() => {
                 </div>
             `).join('');
 
-            // Populate category dropdown in Quiz modal
             if (selectCat) {
                 selectCat.innerHTML = categories.map(c => `
                     <option value="${c.id}">${escapeHtml(c.name)}</option>
@@ -200,9 +337,6 @@ const Admin = (() => {
         }
     };
 
-    /**
-     * All Attempts Table
-     */
     const loadAllAttemptsTable = async () => {
         const tbody = document.getElementById('adminAttemptsTableBody');
         if (!tbody) return;
@@ -237,16 +371,142 @@ const Admin = (() => {
                 `;
             }).join('');
         } catch (err) {
-            tbody.innerHTML = `<tr><td colspan="7" class="text-danger">Failed to load: ${err.message}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="7" class="text-danger">Failed to load: ${escapeHtml(err.message)}</td></tr>`;
         }
     };
 
-    /**
-     * Quiz Modal Actions
-     */
+    const loadUsersList = async () => {
+        const tbody = document.getElementById('adminUsersTableBody');
+        if (!tbody) return;
+
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center py-3"><div class="spinner-border spinner-border-sm text-primary"></div></td></tr>`;
+
+        try {
+            const users = await API.getUsers();
+            if (!users || users.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-4">No users found.</td></tr>`;
+                return;
+            }
+
+            const currentUser = Auth.getUser();
+            tbody.innerHTML = users.map(u => {
+                const isSelf = currentUser && currentUser.id === u.id;
+                return `
+                    <tr>
+                        <td class="fw-bold">${u.id}</td>
+                        <td class="fw-semibold">${escapeHtml(u.username)}</td>
+                        <td>${escapeHtml(u.fullName || '—')}</td>
+                        <td class="small text-muted">${escapeHtml(u.email)}</td>
+                        <td>
+                            <select class="form-select form-select-sm" style="min-width:140px;" onchange="Admin.changeUserRole(${u.id}, this.value)" ${isSelf ? 'disabled' : ''}>
+                                <option value="ROLE_STUDENT" ${u.role === 'ROLE_STUDENT' ? 'selected' : ''}>STUDENT</option>
+                                <option value="ROLE_TEACHER" ${u.role === 'ROLE_TEACHER' ? 'selected' : ''}>TEACHER</option>
+                                <option value="ROLE_ADMIN" ${u.role === 'ROLE_ADMIN' ? 'selected' : ''}>ADMIN</option>
+                            </select>
+                        </td>
+                        <td>${u.totalAttempts}</td>
+                        <td>
+                            <span class="badge bg-${u.enabled ? 'success' : 'secondary'}">${u.enabled ? 'Active' : 'Disabled'}</span>
+                        </td>
+                        <td class="text-nowrap">
+                            <button class="btn btn-sm btn-outline-${u.enabled ? 'warning' : 'success'} me-1"
+                                    onclick="Admin.toggleUserStatus(${u.id}, ${!u.enabled})" ${isSelf ? 'disabled' : ''}>
+                                ${u.enabled ? 'Disable' : 'Enable'}
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="Admin.deleteUser(${u.id})" ${isSelf ? 'disabled' : ''}>
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="8" class="text-danger">Failed to load users: ${escapeHtml(err.message)}</td></tr>`;
+        }
+    };
+
+    const changeUserRole = async (userId, newRole) => {
+        try {
+            await API.updateUserRole(userId, newRole);
+            App.showToast(`User role updated to ${newRole.replace('ROLE_', '')}`, 'success');
+            await loadUsersList();
+        } catch (err) {
+            App.showToast(err.message, 'danger');
+            await loadUsersList();
+        }
+    };
+
+    const toggleUserStatus = async (userId, enabled) => {
+        try {
+            await API.updateUserStatus(userId, enabled);
+            App.showToast(`User account ${enabled ? 'enabled' : 'disabled'}`, 'success');
+            await loadUsersList();
+        } catch (err) {
+            App.showToast(err.message, 'danger');
+        }
+    };
+
+    const deleteUser = async (userId) => {
+        if (!confirm('Are you sure you want to delete this user account?')) return;
+        try {
+            await API.deleteUser(userId);
+            App.showToast('User deleted successfully', 'success');
+            await loadUsersList();
+            await loadAnalytics();
+        } catch (err) {
+            App.showToast(err.message, 'danger');
+        }
+    };
+
+    const loadSystemAlerts = async () => {
+        const container = document.getElementById('adminAlertsContainer');
+        if (!container) return;
+
+        try {
+            const alerts = await API.getAlerts();
+            if (!alerts || alerts.length === 0) {
+                container.innerHTML = '<p class="text-muted small mb-0">No active system alerts.</p>';
+                return;
+            }
+            container.innerHTML = alerts.map(a => {
+                const cls = a.severity === 'DANGER' ? 'danger' :
+                            a.severity === 'WARNING' ? 'warning' :
+                            a.severity === 'SUCCESS' ? 'success' : 'info';
+                return `
+                    <div class="alert alert-${cls} py-2 px-3 mb-2">
+                        <div class="fw-bold small">${escapeHtml(a.title)}</div>
+                        <div class="small">${escapeHtml(a.message)}</div>
+                    </div>
+                `;
+            }).join('');
+        } catch (err) {
+            container.innerHTML = `<div class="alert alert-danger small">${escapeHtml(err.message)}</div>`;
+        }
+    };
+
+    const loadSystemSettings = async () => {
+        try {
+            const s = await API.getSettings();
+            if (!s) return;
+            document.getElementById('settingPlatformName').value = s.platformName || '';
+            document.getElementById('settingDefaultTime').value = s.defaultTimeLimitMinutes || 15;
+            document.getElementById('settingDefaultPass').value = s.defaultPassingScore || 50;
+            document.getElementById('settingAnnouncement').value = s.announcement || '';
+            document.getElementById('settingAllowRegistration').checked = s.allowRegistrations !== false;
+            document.getElementById('settingMaintenanceMode').checked = !!s.maintenanceMode;
+        } catch (err) {
+            console.error('Failed to load system settings:', err);
+        }
+    };
+
     const openCreateQuizModal = () => {
         document.getElementById('formCreateQuiz').reset();
         document.getElementById('adminQuizId').value = '';
+        const defaults = App.getPublicSettings ? App.getPublicSettings() : {};
+        document.getElementById('adminQuizTime').value = defaults.defaultTimeLimitMinutes || 15;
+        document.getElementById('adminQuizPassScore').value = defaults.defaultPassingScore || 60;
+        const scoringSelect = document.getElementById('adminQuizScoringMode');
+        if (scoringSelect) scoringSelect.value = 'STANDARD';
         document.getElementById('modalCreateQuizTitle').textContent = 'Create New Quiz';
         const modal = new bootstrap.Modal(document.getElementById('modalCreateQuiz'));
         modal.show();
@@ -261,6 +521,8 @@ const Admin = (() => {
             document.getElementById('adminQuizCategory').value = quiz.categoryId;
             document.getElementById('adminQuizTime').value = quiz.timeLimitMinutes;
             document.getElementById('adminQuizPassScore').value = quiz.passingScore;
+            const scoringSelect = document.getElementById('adminQuizScoringMode');
+            if (scoringSelect) scoringSelect.value = quiz.scoringMode || 'STANDARD';
             document.getElementById('adminQuizRandomize').checked = !!quiz.randomizeQuestions;
 
             document.getElementById('modalCreateQuizTitle').textContent = 'Edit Quiz Details';
@@ -276,7 +538,7 @@ const Admin = (() => {
         try {
             await API.deleteQuiz(id);
             App.showToast('Quiz deleted successfully', 'success');
-            loadAdminData();
+            await loadAdminData();
         } catch (err) {
             App.showToast(err.message, 'danger');
         }
@@ -287,20 +549,24 @@ const Admin = (() => {
         try {
             await API.deleteCategory(id);
             App.showToast('Category deleted successfully', 'success');
-            loadCategoriesList();
-            loadAnalytics();
+            await loadCategoriesList();
+            await loadAnalytics();
         } catch (err) {
             App.showToast(err.message, 'danger');
         }
     };
 
-    /**
-     * Question Builder
-     */
-    const openQuestionBuilder = async (quizId, quizTitle) => {
+    const openQuestionBuilder = async (quizId) => {
         currentQuizForQuestion = quizId;
-        document.getElementById('builderQuizTitle').textContent = quizTitle;
+        document.getElementById('builderQuizTitle').textContent = 'Loading quiz...';
         document.getElementById('formSaveQuestion').reset();
+
+        try {
+            const quiz = await API.getQuiz(quizId);
+            document.getElementById('builderQuizTitle').textContent = quiz ? quiz.title : `Quiz #${quizId}`;
+        } catch (e) {
+            document.getElementById('builderQuizTitle').textContent = `Quiz #${quizId}`;
+        }
 
         await loadExistingQuestions(quizId);
         resetQuestionBuilderForm();
@@ -463,15 +729,23 @@ const Admin = (() => {
     };
 
     const escapeHtml = (str) => {
-        if (!str) return '';
+        if (str === null || str === undefined) return '';
         const div = document.createElement('div');
-        div.textContent = str;
+        div.textContent = String(str);
         return div.innerHTML;
     };
 
     return {
         init,
         loadAdminData,
+        loadPendingQuizzes,
+        approveQuiz,
+        openRejectModal,
+        loadUsersList,
+        changeUserRole,
+        toggleUserStatus,
+        deleteUser,
+        loadSystemAlerts,
         openCreateQuizModal,
         openEditQuizModal,
         deleteQuiz,
